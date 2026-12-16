@@ -119,6 +119,14 @@ header,#ped .ph{background:linear-gradient(115deg,#0b3150 0%,#0f3d5e 35%,#17577f
 .vist{display:block;margin-top:6px;font-size:.84em;color:#6b7c8c;font-weight:600}.vist i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#b8c4cf;margin-right:6px}
 .canas{display:block;margin-top:6px;background:#fff4dc;border:1px solid #f0c36d;color:#6b4300;border-radius:10px;padding:7px 10px;font-size:.85em;font-weight:700}
 .fon{display:inline-block;margin:0 0 8px;background:#e6f7ed;color:#1b7a43;border:1px solid #9fdcb6;border-radius:20px;padding:6px 12px;font-weight:800;font-size:.9em}.fon[hidden]{display:none}
+.acts .edt{background:#fff8e8!important;color:#7a4b00!important;border:2px solid #f0c36d!important}
+.edi{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n n" "q s";gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid #e3e9ef;position:relative}
+.edi.off{opacity:.45}.edn{grid-area:n;padding-right:34px}.edn b{display:block;color:#0f3d5e}.edn small{color:#6b7c8c}
+.edq{grid-area:q;display:flex;align-items:center;gap:4px}.edq button{width:40px;height:40px;border-radius:10px;border:0;background:#1592e6;color:#fff;font:700 1.2em system-ui;cursor:pointer}
+.ov .edq input{width:64px;height:40px;font:700 1.05em system-ui,Arial;text-align:center;border:1px solid #c6d1dc;border-radius:10px;padding:0}
+.eds{grid-area:s;font-weight:800;color:#0f3d5e;text-align:right}.edx{position:absolute;top:8px;right:0;border:0;background:none;font-size:1.15em;cursor:pointer}
+.edA{margin:12px 0 4px}.ov .edA input{width:100%;font:500 1em system-ui,Arial;text-align:left;border:1px solid #c6d1dc;border-radius:10px;padding:11px 12px}
+#edR button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef2f6;background:#fff;padding:10px 8px;font:600 .95em system-ui,Arial;color:#0f3d5e;cursor:pointer}#edR small{color:#8a99a6;font-weight:500}
 </style>
 </head>
 <body>
@@ -273,7 +281,7 @@ function pintar() {
   $('#lista').innerHTML = pedidos.length ? pedidos.map(p => `<div class="ped" data-n="${p.numero}"><div class="h"><input type="checkbox" class="chk" data-n="${p.numero}" ${marcados.has(p.numero) ? 'checked' : ''}><span class="n">#${esc(p.numero)}</span><div class="i"><b>${esc(p.cliente)}${p.negocio ? ' · ' + esc(p.negocio) : ''}</b><small>${telDe(p) ? `<a class="ptel" href="tel:${esc(telDe(p))}" onclick="event.stopPropagation()">📞 ${esc(telDe(p))}</a><br>` : ''}${fechaTxt(p)} · ${esc(p.vendedor)} · ${p.items.length} prod.${p.firma ? ' · ✍ firmado' : ''}${p.tipo == 'especial' ? ' · <b style="color:#1f7a4d">★ especial</b>' : ''}<br>${p.estado == 'por_firmar' ? '<b style="color:#b26a00">⏳ Esperando firma del cliente</b> · ' : p.estado == 'firmado' ? (p.firma_modo == 'presencial' ? '<b style="color:#1f7a4d">✍ Firmado en el celular del vendedor' : '<b style="color:#1f7a4d">✅ Firmado por el cliente') + (p.firmado_en ? ' · ' + esc(p.firmado_en) : '') + (p.tel_firma ? ' · 📱 ' + esc(p.tel_firma) : '') + '</b> · ' : ''}${cobroTxt(p)}${p.solicitud == 'pendiente' ? '<b style="color:#b26a00">🙋 Llevó menos de la cantidad de su precio especial · con su precio especial: ' + fmt(p.total_sol) + '</b>' + (ses.rol == 'oficina' ? ` <button class="solok" data-sa="${p.numero}">✅ Darle precio especial</button><button class="solno" data-sr="${p.numero}">Dejar normal</button>` : ' (esperando a la oficina)') + '<br>' : p.solicitud == 'aprobada' ? '<b style="color:#1f7a4d">✅ Precio autorizado aprobado</b><br>' : p.solicitud == 'rechazada' ? '<b style="color:#b3261e">❌ Se dejó a precio normal</b><br>' : ''}${quienHizo(p)}</small></div><span class="t">${fmt(p.total)}</span></div>
    <div class="qacc"><button class="vped" data-tg="${p.numero}">▾ Ver pedido</button>${p.entrega == 'pagado' ? '<span class="cerr">✅ Cerrado</span>' : `<button class="lqk" data-liq="${p.numero}">✏ ${p.entrega == 'dejado' ? 'Marcar pagado' : 'Liquidar o dejar al crédito'}</button>`}</div>
    <div class="det"><table>${p.items.map(i => `<tr><td class="r"><b>${esc(i.q)}</b></td><td>${esc(i.n)}</td><td>${esc(i.nivel)}</td><td class="r">${i.sub ? fmt(i.sub) : '—'}</td></tr>`).join('')}</table>${fardosDe(p.items).map(z => `<div style="display:flex;justify-content:space-between;background:#e8f1fb;color:#1d5fa8;border-radius:10px;padding:8px 10px;margin-top:8px;font-weight:700"><span>Total ${esc(z.u || 'fardos')} ${esc(grupoNom(z.g))}</span><b>${Math.round(z.n * 10) / 10}</b></div>`).join('')}${p.nota ? `<p><b>Nota:</b> ${esc(p.nota)}</p>` : ''}<div class="firmaP">${p.firma ? `<div class="fl">✍ Autorizado por el cliente${p.firma_modo == 'presencial' ? ' <span class="pres">en el celular del vendedor</span>' : ''}${p.firmado_en ? ' · ' + esc(p.firmado_en) : ''}</div><img src="${p.firma}" alt="Firma del cliente"><small>Firma de ${esc(p.cliente)}${telDe(p) ? ' · 📞 ' + esc(telDe(p)) : ''}</small>` : `<div class="fl no">⚠ Sin firma del cliente</div><button class="b fa" data-fa="${p.numero}">✍ Que el cliente firme aquí</button>`}</div>
-   <div class="acts"><button class="b" style="background:#25d366" data-pf="${p.numero}">📷 Foto</button><button class="b" data-pt="${p.numero}">🖨 3"</button><button class="b" data-pc="${p.numero}">🖨 Carta</button>${p.telefono ? `<button class="b cot" data-cot="${p.numero}">💲 Ver precios</button>` : ''}${ses.rol == 'oficina' ? `<button class="b del" data-del="${p.numero}">🗑 Borrar pedido</button>` : ''}</div></div></div>`).join('') : '<div class="vacio">No hay pedidos en esas fechas.</div>';
+   <div class="acts">${ses.rol == 'oficina' && !p.entrega ? `<button class="b edt" data-ed="${p.numero}">✏ Editar pedido</button>` : ''}<button class="b" style="background:#25d366" data-pf="${p.numero}">📷 Foto</button><button class="b" data-pt="${p.numero}">🖨 3"</button><button class="b" data-pc="${p.numero}">🖨 Carta</button>${p.telefono ? `<button class="b cot" data-cot="${p.numero}">💲 Ver precios</button>` : ''}${ses.rol == 'oficina' ? `<button class="b del" data-del="${p.numero}">🗑 Borrar pedido</button>` : ''}</div></div></div>`).join('') : '<div class="vacio">No hay pedidos en esas fechas.</div>';
   recarga();
 }
 $('#lista').addEventListener('click', e => {
@@ -284,6 +292,7 @@ $('#lista').addEventListener('click', e => {
   if (n.cot) return cotizar(pedidos.find(p => p.numero == n.cot));
   if (n.tg) { const c = e.target.closest('.ped'); verUno(c, !c.classList.contains('open')); return; }
   if (n.liq) return liquidar(pedidos.find(p => p.numero == n.liq));
+  if (n.ed) return editarPed(pedidos.find(p => p.numero == n.ed));
   if (n.del) { const p = pedidos.find(x => x.numero == n.del); confirmar('¿Borrar el pedido #' + n.del + ' de ' + (p ? (p.negocio || p.cliente) : '') + '? Se borra para siempre, no se puede recuperar.', async () => { try { await apiPost({ a: 'borrar_pedido', k: ses.k, numero: n.del }); marcados.delete(+n.del); toast('Pedido #' + n.del + ' borrado ✓'); buscar(); } catch (er) { toast('No se pudo borrar: ' + er.message); } }); return; }
   if (n.fa) return firmarAqui(pedidos.find(p => p.numero == n.fa));
   if (n.pt) return imprimir(pedidoHTML(pedidos.find(p => p.numero == n.pt), 'ticket'), 'ticket');
@@ -444,6 +453,56 @@ function ejemplo() {
 
 // ---------- Mandar precios al cliente (el vendedor puede ajustar el precio antes) ----------
 function precioLista(it) { const px = (window._PRECIOS || {})[String(it.c).toUpperCase()]; if (!px) return 0; const x = precioUnit(px, 'mayoreo', it.q); return x.precio || 0; }
+/* ✏ Corregir un pedido ya guardado: cantidades, quitar o agregar productos. Solo la oficina y solo si no está liquidado.
+   Lo que ya estaba conserva su precio; lo nuevo toma el precio de la lista según la cantidad. */
+async function editarPed(p) {
+  if (!p) return; if (p.entrega) return toast('Ese pedido ya está liquidado. Primero reábralo en Liquidar.');
+  if (!window._PRECIOS) await cargarPreciosP();
+  const PRE = () => window._PRECIOS || {}, pxDe = c => PRE()[String(c).toUpperCase()];
+  const its = p.items.map(i => ({ c: i.c, n: i.n, q: i.q, nivel: i.nivel, precio: i.precio || precioLista(i), nuevo: false }));
+  const precioNuevo = it => {
+    const px = pxDe(it.c); if (!px) return { precio: 0, nivel: '' };
+    let q = it.q; if (px.g) q = its.filter(x => (pxDe(x.c) || {}).g == px.g).reduce((t, x) => t + x.q * ((pxDe(x.c) || {}).e || 1), 0);
+    return precioUnit(px, 'mayoreo', q);
+  };
+  const { o, cerrar } = abrirOv('Editar pedido #' + p.numero,
+    `<p class="nota" style="margin:0 0 8px">${esc(p.negocio || p.cliente)} · Cambie cantidades, quite o agregue productos. Lo que ya estaba mantiene su precio.</p>
+    <div id="edL"></div>
+    <div class="edA"><input id="edB" placeholder="🔎 Agregar producto: nombre o código" autocomplete="off"><div id="edR"></div></div>
+    <div class="cqt"><span>Total</span><b id="edT"></b></div>`,
+    '<button class="no" id="edX">Cancelar</button><button class="si" id="edG">Guardar cambios</button>');
+  const L = o.querySelector('#edL'), B = o.querySelector('#edB'), R = o.querySelector('#edR');
+  const tot = () => { const t = its.reduce((a, it) => a + (it.q > 0 ? it.precio * it.q : 0), 0); o.querySelector('#edT').textContent = fmt(Math.round(t * 100) / 100); };
+  const pint = () => {
+    its.forEach(it => { if (it.nuevo) { const x = precioNuevo(it); it.precio = x.precio || 0; it.nivel = x.nivel || ''; } });
+    L.innerHTML = its.map((it, k) => `<div class="edi${it.q > 0 ? '' : ' off'}"><div class="edn"><b>${esc(it.n)}</b><small>${it.precio ? fmt(it.precio) + ' c/u' : '⚠ sin precio en la lista'}${it.nuevo ? ' · <span style="color:#1b7a43">nuevo</span>' : ''}</small></div>
+      <div class="edq"><button data-m="${k}" aria-label="Menos">−</button><input type="number" inputmode="numeric" min="0" data-q="${k}" value="${it.q}"><button data-p="${k}" aria-label="Más">+</button></div>
+      <span class="eds">${it.q > 0 ? fmt(it.precio * it.q) : 'quitado'}</span><button class="edx" data-x="${k}" aria-label="Quitar">🗑</button></div>`).join('') || '<p class="nota">El pedido quedó vacío.</p>';
+    tot();
+  };
+  L.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    if (d.m !== undefined) { its[+d.m].q = Math.max(0, its[+d.m].q - 1); pint(); }
+    else if (d.p !== undefined) { its[+d.p].q++; pint(); }
+    else if (d.x !== undefined) { its.splice(+d.x, 1); pint(); } });
+  L.addEventListener('change', e => { const k = e.target.dataset.q; if (k === undefined) return; its[+k].q = Math.max(0, parseInt(e.target.value, 10) || 0); pint(); });
+  B.addEventListener('input', () => { const t = qa(B.value).trim(); if (t.length < 2) { R.innerHTML = ''; return; }
+    const r = PRODUCTOS.filter(x => qa(x.n + ' ' + x.c).includes(t) && !its.some(i => i.c == x.c)).slice(0, 8);
+    R.innerHTML = r.map(x => `<button data-ad="${esc(x.c)}">${esc(x.n)} <small>${esc(x.c)}</small></button>`).join('') || '<div class="nota">No se encontró</div>'; });
+  R.addEventListener('click', e => { const b = e.target.closest('[data-ad]'); if (!b) return; const x = PX[b.dataset.ad]; if (!x) return;
+    its.push({ c: x.c, n: x.n, q: 1, nivel: '', precio: 0, nuevo: true }); B.value = ''; R.innerHTML = ''; pint(); L.lastElementChild && L.lastElementChild.scrollIntoView({ block: 'nearest' }); });
+  o.querySelector('#edX').onclick = cerrar;
+  o.querySelector('#edG').onclick = async () => {
+    const quedan = its.filter(it => it.q > 0);
+    if (!quedan.length) return toast('El pedido no puede quedar vacío. Si ya no va, bórrelo.');
+    const sp = quedan.find(it => !it.precio); if (sp) return toast(sp.n + ' no tiene precio en la lista');
+    const btn = o.querySelector('#edG'); btn.disabled = true; btn.textContent = 'Guardando…';
+    try {
+      await apiPost({ a: 'editar_pedido', k: ses.k, numero: p.numero, items: quedan.map(it => ({ c: it.c, n: it.n, q: it.q, nivel: it.nivel, precio: it.precio })) });
+      toast('Pedido #' + p.numero + ' corregido ✓'); cerrar(); buscar();
+    } catch (er) { btn.disabled = false; btn.textContent = 'Guardar cambios'; toast('No se pudo guardar: ' + er.message); }
+  };
+  pint();
+}
 function cotizar(p) {
   if (!p) return; const fijo = ses.rol != 'oficina' || (hechoCliente(p) && !/sin precios/i.test(p.nota || '')) || String(p.firma || '').length > 50; /* el vendedor nunca cambia precios */ const its = p.items.map(i => ({ c: i.c, n: i.n, q: i.q, u: uVenta(i.c, 'mayoreo'), pr: i.precio || precioLista(i), max: i.precio || precioLista(i) }));
   const VENP = ses.rol != 'oficina';   // el vendedor solo puede BAJAR el precio, nunca subirlo
