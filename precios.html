@@ -91,6 +91,17 @@ header,#ped .ph{background:linear-gradient(115deg,#0b3150 0%,#0f3d5e 35%,#17577f
 .xrow{display:grid;grid-template-columns:1fr;gap:6px;padding:8px 0;border-bottom:1px solid #eef1f4}.xrow.off{opacity:.6}.xrow small{display:block;color:var(--tx);font-size:.78em}.xrow em{display:block;font-style:normal;color:#a1261b;font-size:.78em;font-weight:700}
 .xrow select{width:100%;border:1px solid #c6d1dc;border-radius:10px;padding:8px;font:inherit;font-size:.88em}.xrow.warn{background:#fffaf0}
 .ov input.xf{width:100%;margin:6px 0;font:500 .9rem system-ui,Arial;text-align:left;border:2px dashed #c6d1dc;border-radius:12px;padding:12px;height:auto;background:#f8fafc}
+.bs.nuevo{background:#0f3d5e;color:#fff}
+.vis{width:100%;border:0;border-radius:10px;padding:9px;font:inherit;font-weight:700;font-size:.82em;margin-top:6px;background:#eef3f8;color:#0f3d5e;cursor:pointer}.vis.no{background:#5b6670;color:#fff}
+.ct2{width:100%;border-collapse:collapse;margin-top:8px}.ct2 th{font-size:.72em;color:var(--tx);text-align:left;padding:4px 3px}.ct2 tbody th{font-size:.85em;color:var(--rojo)}.ct2 td{padding:3px}
+.ct2 input{width:100%;border:1px solid #c6d1dc;border-radius:9px;padding:9px 7px;font:inherit;font-variant-numeric:tabular-nums}.ct2 input[readonly]{background:#f2f4f6;color:#8a99a6}.ct2 .cq{background:#f6faf7}
+.rnd{margin-top:8px}
+.ov .ct2 input{font:600 1rem system-ui,Arial!important;height:auto!important;padding:9px 6px!important;text-align:center!important;width:100%!important}
+.ov .np input,.ov .np select,.ov #cw input,.ov #cw select{font:500 1rem system-ui,Arial!important;height:auto!important;text-align:left;padding:10px!important;width:100%}
+.ov .sw input{width:22px!important;height:22px!important;padding:0!important;flex:none}
+.np .g{margin-top:8px}.np .f{display:block;margin-top:8px}
+.fot{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;border:2px dashed #c6d1dc;border-radius:14px;min-height:120px;cursor:pointer;color:var(--tx);font-weight:700;background:#f8fafc;padding:10px}.fot img{max-height:180px;max-width:100%;border-radius:10px}
+.sw{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:10px;border-radius:12px;background:#f2f5f8;cursor:pointer}.sw input{width:22px;height:22px;margin-top:2px}.sw small{display:block;color:var(--tx);font-size:.8em}
 </style>
 </head>
 <body>
@@ -111,7 +122,7 @@ header,#ped .ph{background:linear-gradient(115deg,#0b3150 0%,#0f3d5e 35%,#17577f
   <div class="lbar" hidden><label class="f"><span>Lista de precios</span><select id="selLista"><option value="">General (todos los clientes)</option></select></label><button class="b esp" id="besp">★ Precios especiales</button></div>
   <div class="ayuda sp" id="ayEsp" hidden>Lista especial <b><span id="ayNom"></span></b>. Ningún vendedor ve estos precios. Deje vacío el <b>precio 1</b> para que ese producto use el precio general.</div>
   <div class="ayuda" id="ayGen"><b>Cómo funciona:</b> Los <b>★ Precio Especial</b> y <b>★ Precio Autorizado</b> se asignan a cada cliente en <b>Pedidos → 👥 Clientes</b>. el precio 1 es el mayoreo normal. Los precios 2, 3 y 4 se aplican <b>desde</b> la cantidad que usted ponga. Deje vacío un nivel si no lo usa. Los productos con grupo (por ejemplo pañales) cuentan la suma de todo el grupo.</div>
-  <div class="btns mgb" id="mgB"><button class="bs" id="bImp">📥 Cargar costos del Excel</button><button class="bs" id="bRep">📊 Reporte de margen</button></div>
+  <div class="btns mgb" id="mgB"><button class="bs nuevo" id="bNew">➕ Producto nuevo</button><button class="bs" id="bImp">📥 Cargar costos del Excel</button><button class="bs" id="bRep">📊 Reporte de margen</button></div>
   <div id="lista"></div>
  </div>
 </main>
@@ -122,7 +133,7 @@ header,#ped .ph{background:linear-gradient(115deg,#0b3150 0%,#0f3d5e 35%,#17577f
 <script src="comun.js"></script>
 <script>
 const PRODUCTOS = window.PRODUCTOS;
-const CAMPOS = ['precio_detalle','unidad_detalle','precio_1','unidad_mayoreo','precio_2','desde_2','precio_3','desde_3','precio_4','desde_4','precio_especial','desde_especial','precio_autorizado','desde_autorizado','grupo','equiv','unidad','agotado','costo','costo_detalle'];
+const CAMPOS = ['precio_detalle','unidad_detalle','precio_1','unidad_mayoreo','precio_2','desde_2','precio_3','desde_3','precio_4','desde_4','precio_especial','desde_especial','precio_autorizado','desde_autorizado','grupo','equiv','unidad','agotado','costo','costo_detalle','oculto'];
 let ses = LS.get('sesP', null), orig = {}, edit = {}, vistos = [];
 // ---- listas especiales con nombre (ej. "Precio Rey", "Precio 4"); a cada cliente se le asigna una lista
 const CE = ['precio_1', 'precio_2', 'desde_2', 'precio_3', 'desde_3', 'precio_4', 'desde_4'];
@@ -197,10 +208,11 @@ function tarjeta(p) {
   if (lista) return tarjetaEsp(p);
   const c = p.c.toUpperCase(), r = filaDe(c), er = errores(r);
   const inp = (k, ph, tip = 'decimal') => `<input data-k="${k}" value="${esc(r[k])}" inputmode="${tip}" placeholder="${ph}" aria-label="${k}">`;
-  const ag = /^(si|sí|x|1|true|agotado)$/i.test(String(r.agotado || ''));
+  const ag = /^(si|sí|x|1|true|agotado)$/i.test(String(r.agotado || '')), oc = /^(si|sí|x|1|true)$/i.test(String(r.oculto || ''));
   return `<div class="p${cambiado(c) ? ' mod' : ''}${er.length ? ' bad' : ''}${ag ? ' agp' : ''}" data-c="${c}">
    <div class="ph"><img src="${p.i}_s.jpg" alt=""><div><b>${esc(p.n)}</b><small>${esc(p.c)} · ${esc(p.d)}</small>${r.grupo ? `<br><span class="chip">Grupo ${esc(r.grupo)}</span>` : ''}</div></div>
    <button class="stk${ag ? ' no' : ''}" data-stk="${c}">${ag ? '🚫 SIN STOCK · tocar cuando vuelva a haber' : '✅ Hay stock · tocar si se agotó'}</button>
+   <button class="vis${oc ? ' no' : ''}" data-vis="${c}">${oc ? '🙈 Escondido del catálogo · tocar para mostrarlo' : '👁 Sale en el catálogo · tocar para esconderlo'}</button>
    <div class="g">
     <label class="f det"><span>Precio detalle (L)</span>${inp('precio_detalle', 'vacío = sin detalle')}</label>
     <label class="f"><span>Detalle se vende por</span>${inp('unidad_detalle', 'paquete, rollo…', 'text')}</label>
@@ -220,7 +232,7 @@ function tarjeta(p) {
    <div class="cst"><div class="ct">💰 Costo y ganancia <small>· solo vos lo ves</small></div>
     <div class="g"><label class="f"><span>Costo por ${esc(r.unidad_mayoreo || 'unidad de mayoreo')} (con ISV)</span>${inp('costo', 'vacío = sin costo')}</label>
     <label class="f"><span>Costo por ${esc(r.unidad_detalle || 'unidad de detalle')}</span>${inp('costo_detalle', 'vacío = sin detalle')}</label></div>
-    <div class="mg">${mgHTML(r)}</div></div>
+    <div class="mg">${mgHTML(r)}</div><div class="btns"><button class="bs" data-calc="${c}">🧮 Poner precios con %</button></div></div>
    <div class="res">${resumen(c, r)}</div>
    ${er.length ? `<div class="err">${er.map(esc).join('<br>')}</div>` : ''}
    <details${r.grupo ? '' : ''}><summary>Grupo por volumen (opcional)</summary>
@@ -344,6 +356,80 @@ $('#bImp').onclick = () => {
   o.querySelector('#xok').onclick = () => { let n = 0;
     filas.forEach(x => { if (!x.c) return; const r = filaDe(x.c); r.costo = String(x.costo); if (x.cd !== '') r.costo_detalle = String(x.cd); n++; });
     cerrar(); if (lista) cambiar(''); else pintar(); toast(n + ' costos puestos. Revíselos y toque Guardar abajo ✓'); };
+};
+/* ===== 🧮 CALCULADORA: precio ⇄ %. Si escribe el precio le dice el %, si escribe el % le pone el precio ===== */
+function calcWidget(el, r) {
+  const filas = [['P1', 'precio_1', null, 'costo'], ['P2', 'precio_2', 'desde_2', 'costo'], ['P3', 'precio_3', 'desde_3', 'costo'], ['P4', 'precio_4', 'desde_4', 'costo'], ['Detalle', 'precio_detalle', null, 'costo_detalle']];
+  const pc = (p, co) => p > 0 && co > 0 ? String(Math.round((p - co) / co * 1000) / 10) : '';
+  el.innerHTML = `<div class="g"><label class="f"><span>Costo por ${esc(r.unidad_mayoreo || 'unidad de mayoreo')} (con ISV)</span><input data-w="costo" inputmode="decimal" value="${esc(r.costo || '')}"></label>
+    <label class="f"><span>Costo detalle${r.unidad_detalle ? ' por ' + esc(r.unidad_detalle) : ''}</span><input data-w="costo_detalle" inputmode="decimal" value="${esc(r.costo_detalle || '')}" placeholder="vacío = sin detalle"></label></div>
+    <label class="f rnd"><span>Al calcular con %, redondear el precio</span><select data-w="rnd"><option value="1">a lempiras enteros</option><option value="0.5">a 50 centavos</option><option value="0.01">no redondear</option></select></label>
+    <table class="ct2"><thead><tr><th></th><th>Desde</th><th>Precio (L)</th><th>Ganancia %</th></tr></thead><tbody>
+    ${filas.map(([l, k, dk, ck]) => `<tr data-k="${k}" data-ck="${ck}"><th>${l}</th><td>${dk ? `<input data-w="${dk}" inputmode="numeric" value="${esc(r[dk] || '')}" placeholder="—">` : `<input value="${l == 'P1' ? 1 : '1'}" readonly>`}</td><td><input data-w="${k}" class="cp" inputmode="decimal" value="${esc(r[k] || '')}" placeholder="—"></td><td><input class="cq" inputmode="decimal" value="${pc(n2(r[k]), n2(r[ck]))}" placeholder="%"></td></tr>`).join('')}
+    </tbody></table><p class="rpn" style="margin:6px 0 0">Escriba el <b>precio</b> y le sale el %, o escriba el <b>%</b> y le sale el precio. Si cambia el costo, se recalculan los %.</p>`;
+  const val = k => el.querySelector(`[data-w="${k}"]`).value.trim();
+  const redondeo = x => { const st = +val('rnd'); return Math.round(Math.round(x / st) * st * 100) / 100; };
+  el.addEventListener('input', e => { const t = e.target, tr = t.closest('tr');
+    if (t.dataset.w == 'costo' || t.dataset.w == 'costo_detalle') { el.querySelectorAll('tbody tr').forEach(x => { x.querySelector('.cq').value = pc(n2(x.querySelector('.cp').value), n2(val(x.dataset.ck))); }); return; }
+    if (!tr) return; const co = n2(val(tr.dataset.ck));
+    if (t.classList.contains('cp')) tr.querySelector('.cq').value = pc(n2(t.value), co);
+    if (t.classList.contains('cq')) { const q = n2(t.value); tr.querySelector('.cp').value = co > 0 && q !== '' && !Number.isNaN(q) ? String(redondeo(co * (1 + q / 100))) : ''; } });
+  return () => { const o = {}; ['costo', 'costo_detalle', 'desde_2', 'desde_3', 'desde_4', 'precio_1', 'precio_2', 'precio_3', 'precio_4', 'precio_detalle'].forEach(k => o[k] = val(k)); return o; };
+}
+$('#lista').addEventListener('click', e => { const b = e.target.closest('[data-calc]'); if (!b) return; const c = b.dataset.calc, r = filaDe(c), p = PRODUCTOS.find(x => x.c.toUpperCase() == c);
+  const { o, cerrar } = abrirOv('🧮 ' + (p ? p.n : c), '<div id="cw"></div>', '<button class="b l" id="cwx">Cancelar</button><button class="b r" id="cwok">Poner estos precios</button>');
+  const leer = calcWidget(o.querySelector('#cw'), r);
+  o.querySelector('#cwx').onclick = cerrar;
+  o.querySelector('#cwok').onclick = () => { Object.assign(r, leer()); cerrar(); const card = document.querySelector(`.p[data-c="${CSS.escape(c)}"]`); if (card) { card.outerHTML = tarjeta(p); } barra(); toast('Precios puestos. Toque Guardar abajo para que queden ✓'); };
+});
+// Un toque: mostrar / esconder del catálogo (se guarda al momento)
+$('#lista').addEventListener('click', async e => { const b = e.target.closest('[data-vis]'); if (!b) return; const c = b.dataset.vis, r = filaDe(c);
+  const nuevo = /^(si|sí|x|1|true)$/i.test(String(r.oculto || '')) ? '' : 'si'; b.disabled = true; b.textContent = 'Guardando…';
+  try { await apiPost({ a: 'precios', k: ses.k, filas: [{ codigo: c, oculto: nuevo }] }); r.oculto = nuevo; (orig[c] = orig[c] || {}).oculto = nuevo; pintar(); toast(nuevo ? 'Escondido: ya no sale en el catálogo' : 'Ya sale en el catálogo ✓'); }
+  catch (er) { toast('No se guardó: ' + er.message); b.disabled = false; } });
+/* ===== ➕ PRODUCTO NUEVO: foto, datos, costo y precios. La foto y el producto se guardan en GitHub como los demás ===== */
+function fotoJPG(file, max) { return new Promise((ok, mal) => { const im = new Image(), u = URL.createObjectURL(file);
+  im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), w = Math.round(im.width * k), h = Math.round(im.height * k), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(u); ok(cv.toDataURL('image/jpeg', .85)); };
+  im.onerror = () => mal(Error('No se pudo leer la foto')); im.src = u; }); }
+const codigoDe = n => quitarAc(n).toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24);
+$('#bNew').onclick = () => {
+  const secs = [...new Set(PRODUCTOS.map(p => p.s))];
+  const { o, cerrar } = abrirOv('➕ Producto nuevo', `<div class="np">
+    <label class="fot" id="npF"><input type="file" id="npFi" accept="image/*" hidden><span id="npFs">📷 Tocar para poner la foto</span><img id="npImg" alt="" hidden></label>
+    <label class="f"><span>Nombre del producto *</span><input id="npN" placeholder="Ej. Vaso foam #12"></label>
+    <div class="g"><label class="f"><span>Código *</span><input id="npC" placeholder="Se llena solo" autocapitalize="characters"></label>
+    <label class="f"><span>Sección *</span><select id="npS">${secs.map(x => `<option>${esc(x)}</option>`).join('')}<option value="__n">➕ Sección nueva…</option></select></label></div>
+    <label class="f" id="npSnw" hidden><span>Nombre de la sección nueva</span><input id="npSn" placeholder="Ej. Limpieza"></label>
+    <div class="g"><label class="f"><span>Marca</span><input id="npM" placeholder="Ej. Fompac"></label>
+    <label class="f"><span>Presentación</span><input id="npD" placeholder="Ej. Paquete 25 u. · Fardo 20 paq."></label></div>
+    <div class="g"><label class="f"><span>Mayoreo se vende por</span><input id="npUm" placeholder="fardo, caja…" value="fardo"></label>
+    <label class="f"><span>Detalle se vende por</span><input id="npUd" placeholder="paquete (vacío = sin detalle)"></label></div>
+    <div class="cst" style="margin-top:12px"><div class="ct">💰 Costo y precios <small>· solo vos lo ves</small></div><div id="npW"></div></div>
+    <label class="sw"><input type="checkbox" id="npV" checked> <span><b>Mostrarlo en el catálogo</b><small>Si lo apaga, queda guardado pero los clientes y vendedores no lo ven.</small></span></label>
+  </div>`, '<button class="b l" id="npX">Cancelar</button><button class="b r" id="npOk">Guardar producto</button>');
+  const $o = x => o.querySelector(x); let foto = null, fotoS = null, codMano = false;
+  const w = { unidad_mayoreo: 'fardo', unidad_detalle: '' }; let leer = calcWidget($o('#npW'), w);
+  $o('#npX').onclick = cerrar;
+  $o('#npN').oninput = () => { if (!codMano) $o('#npC').value = codigoDe($o('#npN').value); };
+  $o('#npC').oninput = () => { codMano = true; $o('#npC').value = $o('#npC').value.toUpperCase().replace(/[^A-Z0-9.\-]/g, ''); };
+  $o('#npS').onchange = () => { $o('#npSnw').hidden = $o('#npS').value != '__n'; };
+  $o('#npFi').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { foto = await fotoJPG(f, 1000); fotoS = await fotoJPG(f, 480); $o('#npImg').src = fotoS; $o('#npImg').hidden = false; $o('#npFs').textContent = 'Tocar para cambiar la foto'; } catch (er) { toast(er.message); } };
+  $o('#npOk').onclick = async () => {
+    const n = $o('#npN').value.trim(), c = $o('#npC').value.trim().toUpperCase(), s = $o('#npS').value == '__n' ? $o('#npSn').value.trim() : $o('#npS').value;
+    if (!n) return toast('Escriba el nombre'); if (!/^[A-Z0-9][A-Z0-9.\-]{1,30}$/.test(c)) return toast('El código debe tener letras o números'); if (!s) return toast('Escriba la sección');
+    if (PRODUCTOS.some(p => p.c.toUpperCase() == c)) return toast('Ya existe un producto con el código ' + c);
+    const pr = leer(), er = errores(Object.assign({}, pr)); if (er.length) return toast(er[0]);
+        const b = $o('#npOk'); b.disabled = true; b.textContent = foto ? 'Subiendo foto…' : 'Guardando…';
+    try {
+      const j = await apiPost({ a: 'producto_nuevo', k: ses.k, producto: { c, n, s, m: $o('#npM').value.trim(), d: $o('#npD').value.trim() }, foto: foto ? foto.split(',')[1] : '', foto_s: fotoS ? fotoS.split(',')[1] : '' });
+      b.textContent = 'Guardando precios…';
+      const fila = Object.assign({ codigo: c, unidad_mayoreo: $o('#npUm').value.trim().toLowerCase(), unidad_detalle: $o('#npUd').value.trim().toLowerCase(), oculto: $o('#npV').checked ? '' : 'si' }, pr);
+      await apiPost({ a: 'precios', k: ses.k, filas: [fila] });
+      PRODUCTOS.push(j.producto); const row = Object.fromEntries(CAMPOS.map(k => [k, v(fila[k])])); orig[c] = row; edit[c] = JSON.parse(JSON.stringify(row));
+      cerrar(); $('#q').value = c; pintar(); toast('Producto guardado ✓ En 1 o 2 minutos sale en el catálogo' + (foto ? ' con su foto' : ''));
+    } catch (er2) { b.disabled = false; b.textContent = 'Guardar producto'; toast('No se guardó: ' + er2.message); }
+  };
 };
 const quitarAc = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function pintar() {

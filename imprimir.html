@@ -161,7 +161,7 @@ function pintar() {
   let n = 0;
   for (const s of SECS) {
     if (!OPC.sec.includes(s)) continue;
-    const ps = PRODUCTOS.filter(p => p.s == s).filter(p => { const r = FILAS[p.c.toUpperCase()] || {}; return OPC.ago == 'si' || !/^(si|sí|x|1|true|agotado)$/i.test(String(r.agotado || '').trim()); });
+    const ps = PRODUCTOS.filter(p => p.s == s).filter(p => { const r = FILAS[p.c.toUpperCase()] || {}; if (/^(si|sí|x|1|true)$/i.test(String(r.oculto || '').trim())) return false; return OPC.ago == 'si' || !/^(si|sí|x|1|true|agotado)$/i.test(String(r.agotado || '').trim()); });
     if (!ps.length) continue;
     h += `<div class="sec">${esc(s)}</div><div class="grid">`;
     for (const p of ps) {

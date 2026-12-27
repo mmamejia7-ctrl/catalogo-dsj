@@ -500,7 +500,7 @@ const SEC_IMG = {};   // foto representativa de cada categoría (la primera de l
 const PASTEL = ['#1592e6', '#1d4e89', '#0f766e', '#d9480f', '#5f3dc4', '#1864ab', '#2b8a3e', '#a61e4d', '#0b7285', '#e67700', '#3b5bdb', '#862e9c', '#495057'];
 function irSeccion(i) { seccion = i; $('#q').value = ''; pintar(); window.scrollTo(0, 0); if (location.hash != '#cat') history.pushState(null, '', '#cat'); }
 function pintar() {
-  const PP = ((typeof FILTRO !== 'undefined' && FILTRO) ? PRODUCTOS.filter(p => FILTRO.has(p.c)) : PRODUCTOS).filter(p => STAFF || !agot(p.c));   // el cliente no ve lo que está sin stock
+  const PP = ((typeof FILTRO !== 'undefined' && FILTRO) ? PRODUCTOS.filter(p => FILTRO.has(p.c)) : PRODUCTOS).filter(p => (STAFF || !agot(p.c)) && !(precios[String(p.c).toUpperCase()] || {}).o);   /* escondido desde el Editor de precios: no sale en el catálogo */   // el cliente no ve lo que está sin stock
   const q = quitarAc($('#q').value.trim()); const secs = [...new Set(PP.map(p => p.s))];
   for (const p of PP) if (!SEC_IMG[p.s]) SEC_IMG[p.s] = p.i;
   if (!q && seccion === null) {   // ---- inicio con categorías

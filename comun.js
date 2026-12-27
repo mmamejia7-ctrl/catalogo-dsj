@@ -25,7 +25,7 @@ function mapaPrecios(rows) {
   const m = {};
   for (const x of rows) {
     const c = String(x.codigo || '').trim().toUpperCase(); if (!c) continue;
-    m[c] = { det: num(x.precio_detalle), p: [num(x.precio_1), num(x.precio_2), num(x.precio_3), num(x.precio_4)], d: [1, num(x.desde_2), num(x.desde_3), num(x.desde_4)], g: String(x.grupo || '').trim().toUpperCase(), e: num(x.equiv) || 1, u: String(x.unidad || '').trim().toLowerCase() || 'fardos', ud: String(x.unidad_detalle || '').trim().toLowerCase(), um: String(x.unidad_mayoreo || '').trim().toLowerCase(), s: !!x.especial, a: /^(si|sí|x|1|true|agotado)$/i.test(String(x.agotado || '').trim()), au: num(x.aut_desde) > 1 ? [num(x.aut_desde), num(x.aut_precio)] : null };
+    m[c] = { det: num(x.precio_detalle), p: [num(x.precio_1), num(x.precio_2), num(x.precio_3), num(x.precio_4)], d: [1, num(x.desde_2), num(x.desde_3), num(x.desde_4)], g: String(x.grupo || '').trim().toUpperCase(), e: num(x.equiv) || 1, u: String(x.unidad || '').trim().toLowerCase() || 'fardos', ud: String(x.unidad_detalle || '').trim().toLowerCase(), um: String(x.unidad_mayoreo || '').trim().toLowerCase(), s: !!x.especial, a: /^(si|sí|x|1|true|agotado)$/i.test(String(x.agotado || '').trim()), o: /^(si|sí|x|1|true)$/i.test(String(x.oculto || '').trim()), au: num(x.aut_desde) > 1 ? [num(x.aut_desde), num(x.aut_precio)] : null };
     if (m[c].e > 0 && m[c].e < 1 && medioFardo(c)) {   /* papel de 1 rollo (2 paq. = 1 fardo): el precio escrito es por fardo completo */
       const e = m[c].e, r2 = v => v ? Math.round(v * e * 100) / 100 : v; m[c].pf = m[c].p.slice(); m[c].p = m[c].p.map(r2); if (m[c].au) m[c].au = [m[c].au[0], r2(m[c].au[1])];
     }
