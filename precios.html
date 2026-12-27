@@ -82,10 +82,10 @@ header,#ped .ph{background:linear-gradient(115deg,#0b3150 0%,#0f3d5e 35%,#17577f
 .mga{width:100%;font-size:.8em;font-weight:700;color:#a1261b;margin-top:2px}.mga.n{color:#fff;background:#a1261b;border-radius:8px;padding:6px 8px}
 .rpn{font-size:.85em;color:var(--tx);line-height:1.45;margin:0 0 10px}
 .rpk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.rpk div{background:#f2f5f8;border-radius:10px;padding:8px 4px;text-align:center}.rpk b{display:block;font-size:1.2em}.rpk span{font-size:.7em}
-.rpt{width:100%;border-collapse:collapse;font-size:.85em}.rpt th{text-align:right;font-size:.72em;color:var(--tx);font-weight:800;padding:4px 4px 6px;border-bottom:2px solid #e3e9ef}.rpt th:first-child{text-align:left}
-.rpt td{padding:7px 4px;border-bottom:1px solid #eef1f4;vertical-align:middle}.rn b{display:block;line-height:1.2;font-size:.95em}.rn small{color:var(--tx);font-size:.8em}
-.rv{text-align:right;font-weight:800;white-space:nowrap;background:none!important;font-variant-numeric:tabular-nums}.rv.m-v{color:#1b7a43}.rv.m-a{color:#a36200}.rv.m-r{color:#c0392b}.rv.m-n{color:#fff;background:#a1261b!important;border-radius:6px}
-.rs td{font-weight:800;font-size:.9em;padding:9px 8px;border-bottom:0}.rs td span{float:right;opacity:.8}.rs.m-n td{border-radius:8px}
+.rpt{width:100%;border-collapse:collapse;font-size:.85em}.rpt th{text-align:right;font-size:.72em;color:var(--tx);font-weight:800;padding:4px 3px 6px;border-bottom:2px solid #e3e9ef}.rpt th:first-child{text-align:left}
+.rpt td{padding:7px 3px;border-bottom:1px solid #eef1f4;vertical-align:top}.rn b{display:block;line-height:1.2;font-size:.95em}.rn small{color:var(--tx);font-size:.8em}
+.rv{text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--neg)}.rv small{display:block;font-weight:500;font-size:.72em;color:#8a99a6}.rv.vac{color:#c3ccd4}
+.baja{color:#c0392b!important}.neg{color:#fff!important;background:#c0392b;border-radius:6px;padding:0 4px}td.neg{padding:7px 4px}
 .rph{font-size:.92em;margin:14px 0 6px;padding:6px 10px;border-radius:8px}
 .rpr{display:flex;flex-direction:column;gap:4px;padding:8px 2px;border-bottom:1px solid #eef1f4}.rpr small{display:block;color:var(--tx);font-size:.78em}.rpc{display:flex;flex-wrap:wrap;gap:4px}
 .xrow{display:grid;grid-template-columns:1fr;gap:6px;padding:8px 0;border-bottom:1px solid #eef1f4}.xrow.off{opacity:.6}.xrow small{display:block;color:var(--tx);font-size:.78em}.xrow em{display:block;font-style:normal;color:#a1261b;font-size:.78em;font-weight:700}
@@ -254,17 +254,20 @@ function mgHTML(r) {
 }
 // ---- Reporte de margen
 $('#bRep').onclick = () => {
-  const filas = PRODUCTOS.map(p => { const c = p.c.toUpperCase(), r = filaDe(c), m = margenes(r), pm = m.filter(x => /^P\d/.test(x.lbl));
-    return { p, r, min: m.length ? Math.min(...m.map(x => x.pct)) : null, p1: (m.find(x => x.lbl == 'P1') || {}).pct, bajo: pm.length ? pm[pm.length - 1] : null, det: (m.find(x => x.lbl == 'Detalle') || {}).pct }; });
+  /* una columna por cada precio, como en el Excel: P1 (1-4), P2, P3, P4 (por cantidad) y Detalle. Solo se marca en rojo lo que deja menos de 10% */
+  const filas = PRODUCTOS.map(p => { const c = p.c.toUpperCase(), r = filaDe(c), co = n2(r.costo), cd = n2(r.costo_detalle);
+    const lv = [1, 2, 3, 4].map(i => { const pr = n2(r['precio_' + i]); return co > 0 && pr > 0 ? { pct: (pr - co) / co, d: i == 1 ? 1 : n2(r['desde_' + i]) } : null; });
+    const de = n2(r.precio_detalle), det = cd > 0 && de > 0 ? { pct: (de - cd) / cd } : null, todos = lv.concat([det]).filter(Boolean);
+    return { p, r, lv, det, min: todos.length ? Math.min(...todos.map(x => x.pct)) : null }; });
   const con = filas.filter(f => f.min !== null).sort((a, b) => a.min - b.min), sin = filas.filter(f => f.min === null);
-  const td = x => x == null ? '<td class="rv">—</td>' : `<td class="rv ${mgCls(x)}">${pctTxt(x)}</td>`;
-  const sec = (tit, l, cls) => l.length ? `<tr class="rs ${cls}"><td colspan="4">${tit} <span>${l.length}</span></td></tr>` + l.map(f => `<tr><td class="rn"><b>${esc(f.p.n)}</b><small>Costo ${fmt(n2(f.r.costo) || 0)}${f.r.unidad_mayoreo ? ' / ' + esc(f.r.unidad_mayoreo) : ''}</small></td>${td(f.p1)}${td(f.bajo && f.bajo.lbl != 'P1' ? f.bajo.pct : null)}${td(f.det)}</tr>`).join('') : '';
-  const n = con.filter(f => f.min < 0), r10 = con.filter(f => f.min >= 0 && f.min < .10), a15 = con.filter(f => f.min >= .10 && f.min < .15), ok = con.filter(f => f.min >= .15);
-  const p1 = con.filter(f => f.p1 != null), prom = p1.length ? p1.reduce((s, f) => s + f.p1, 0) / p1.length : null;
-  abrirOv('📊 Reporte de margen', `<div class="rpk"><div><b>${con.length}</b><span>con costo</span></div><div class="${n.length ? 'm-n' : ''}"><b>${n.length}</b><span>pierden</span></div><div class="${r10.length ? 'm-r' : ''}"><b>${r10.length}</b><span>menos de 10%</span></div><div><b>${prom == null ? '—' : pctTxt(prom)}</b><span>promedio P1</span></div></div>
-    <p class="rpn">% de ganancia sobre el costo, igual que en su Excel. <b>P1</b> = precio normal · <b>Volumen</b> = su precio más bajo por cantidad · <b>Detalle</b> = por paquete.${cambios().length ? ' Incluye cambios sin guardar.' : ''}</p>
-    <table class="rpt"><thead><tr><th>Producto</th><th>P1</th><th>Volumen</th><th>Detalle</th></tr></thead><tbody>
-    ${sec('⛔ Pierden dinero', n, 'm-n')}${sec('🔴 Menos de 10%', r10, 'm-r')}${sec('🟡 De 10% a 15%', a15, 'm-a')}${sec('🟢 15% o más', ok, 'm-v')}</tbody></table>
+  const usaP4 = con.some(f => f.lv[3]);
+  const cel = (x, desde) => x ? `<td class="rv${x.pct < 0 ? ' neg' : x.pct < .10 ? ' baja' : ''}">${pctTxt(x.pct)}${desde ? `<small>${desde}+</small>` : ''}</td>` : '<td class="rv vac">·</td>';
+  const pierden = con.filter(f => f.min < 0).length, bajos = con.filter(f => f.min >= 0 && f.min < .10).length;
+  const p1 = con.filter(f => f.lv[0]), prom = p1.length ? p1.reduce((s, f) => s + f.lv[0].pct, 0) / p1.length : null;
+  abrirOv('📊 Reporte de margen', `<div class="rpk"><div><b>${con.length}</b><span>con costo</span></div><div><b class="${pierden ? 'neg' : ''}">${pierden}</b><span>pierden</span></div><div><b class="${bajos ? 'baja' : ''}">${bajos}</b><span>menos de 10%</span></div><div><b>${prom == null ? '—' : pctTxt(prom)}</b><span>promedio P1</span></div></div>
+    <p class="rpn">% de ganancia sobre el costo, igual que en su Excel. Debajo de cada % dice <b>desde cuántas</b> unidades aplica. En <b class="baja">rojo</b> lo que deja menos de 10%. Primero salen los que menos dejan.${cambios().length ? ' Incluye cambios sin guardar.' : ''}</p>
+    <table class="rpt"><thead><tr><th>Producto</th><th>P1</th><th>P2</th><th>P3</th>${usaP4 ? '<th>P4</th>' : ''}<th>Detalle</th></tr></thead><tbody>
+    ${con.map(f => `<tr><td class="rn"><b>${esc(f.p.n)}</b><small>Costo ${fmt(n2(f.r.costo) || 0)}${f.r.unidad_mayoreo ? ' / ' + esc(f.r.unidad_mayoreo) : ''}</small></td>${cel(f.lv[0])}${cel(f.lv[1], f.lv[1] && f.lv[1].d)}${cel(f.lv[2], f.lv[2] && f.lv[2].d)}${usaP4 ? cel(f.lv[3], f.lv[3] && f.lv[3].d) : ''}${cel(f.det)}</tr>`).join('')}</tbody></table>
     ${sin.length ? `<details style="margin-top:10px"><summary>Sin costo todavía (${sin.length})</summary><p class="rpn" style="margin-top:6px">${sin.map(f => esc(f.p.n)).join(' · ')}</p></details>` : ''}`, '');
 };
 // ---- Cargar costos desde el Excel (se lee aquí en su computadora; no se sube a ningún lado hasta que toque Guardar)
