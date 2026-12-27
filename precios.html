@@ -74,6 +74,19 @@ label.f{margin:10px 0}
 
 /* ===== Azul difuminado (estilo tarjeta OnePay) ===== */
 header,#ped .ph{background:linear-gradient(115deg,#0b3150 0%,#0f3d5e 35%,#17577f 70%,#2a7aa8 100%)!important;border-bottom-color:#1fa3ff!important}
+.mgb{margin:4px 0 6px}
+.cst{margin-top:10px;background:#f3faf5;border:1px solid #cfe8d8;border-radius:12px;padding:10px}.ct{font-weight:800;font-size:.88em;color:#14532d;margin-bottom:6px}.ct small{font-weight:600;color:#4b7a5d}
+.mg{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px}.mgx{font-size:.8em;color:var(--tx)}
+.mgc{display:inline-flex;gap:4px;align-items:baseline;border-radius:8px;padding:3px 8px;font-size:.78em;font-weight:600}.mgc i{font-style:normal;opacity:.75;font-size:.92em}
+.m-v{background:#e3f4e9;color:#14532d}.m-a{background:#fff4d6;color:#7a4b00}.m-r{background:#fde8e6;color:#a1261b}.m-n{background:#a1261b;color:#fff}
+.mga{width:100%;font-size:.8em;font-weight:700;color:#a1261b;margin-top:2px}.mga.n{color:#fff;background:#a1261b;border-radius:8px;padding:6px 8px}
+.rpn{font-size:.85em;color:var(--tx);line-height:1.45;margin:0 0 10px}
+.rpk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.rpk div{background:#f2f5f8;border-radius:10px;padding:8px 4px;text-align:center}.rpk b{display:block;font-size:1.2em}.rpk span{font-size:.7em}
+.rph{font-size:.92em;margin:14px 0 6px;padding:6px 10px;border-radius:8px}
+.rpr{display:flex;flex-direction:column;gap:4px;padding:8px 2px;border-bottom:1px solid #eef1f4}.rpr small{display:block;color:var(--tx);font-size:.78em}.rpc{display:flex;flex-wrap:wrap;gap:4px}
+.xrow{display:grid;grid-template-columns:1fr;gap:6px;padding:8px 0;border-bottom:1px solid #eef1f4}.xrow.off{opacity:.6}.xrow small{display:block;color:var(--tx);font-size:.78em}.xrow em{display:block;font-style:normal;color:#a1261b;font-size:.78em;font-weight:700}
+.xrow select{width:100%;border:1px solid #c6d1dc;border-radius:10px;padding:8px;font:inherit;font-size:.88em}.xrow.warn{background:#fffaf0}
+.ov input.xf{width:100%;margin:6px 0;font:500 .9rem system-ui,Arial;text-align:left;border:2px dashed #c6d1dc;border-radius:12px;padding:12px;height:auto;background:#f8fafc}
 </style>
 </head>
 <body>
@@ -94,6 +107,7 @@ header,#ped .ph{background:linear-gradient(115deg,#0b3150 0%,#0f3d5e 35%,#17577f
   <div class="lbar" hidden><label class="f"><span>Lista de precios</span><select id="selLista"><option value="">General (todos los clientes)</option></select></label><button class="b esp" id="besp">★ Precios especiales</button></div>
   <div class="ayuda sp" id="ayEsp" hidden>Lista especial <b><span id="ayNom"></span></b>. Ningún vendedor ve estos precios. Deje vacío el <b>precio 1</b> para que ese producto use el precio general.</div>
   <div class="ayuda" id="ayGen"><b>Cómo funciona:</b> Los <b>★ Precio Especial</b> y <b>★ Precio Autorizado</b> se asignan a cada cliente en <b>Pedidos → 👥 Clientes</b>. el precio 1 es el mayoreo normal. Los precios 2, 3 y 4 se aplican <b>desde</b> la cantidad que usted ponga. Deje vacío un nivel si no lo usa. Los productos con grupo (por ejemplo pañales) cuentan la suma de todo el grupo.</div>
+  <div class="btns mgb" id="mgB"><button class="bs" id="bImp">📥 Cargar costos del Excel</button><button class="bs" id="bRep">📊 Reporte de margen</button></div>
   <div id="lista"></div>
  </div>
 </main>
@@ -104,7 +118,7 @@ header,#ped .ph{background:linear-gradient(115deg,#0b3150 0%,#0f3d5e 35%,#17577f
 <script src="comun.js"></script>
 <script>
 const PRODUCTOS = window.PRODUCTOS;
-const CAMPOS = ['precio_detalle','unidad_detalle','precio_1','unidad_mayoreo','precio_2','desde_2','precio_3','desde_3','precio_4','desde_4','precio_especial','desde_especial','precio_autorizado','desde_autorizado','grupo','equiv','unidad','agotado'];
+const CAMPOS = ['precio_detalle','unidad_detalle','precio_1','unidad_mayoreo','precio_2','desde_2','precio_3','desde_3','precio_4','desde_4','precio_especial','desde_especial','precio_autorizado','desde_autorizado','grupo','equiv','unidad','agotado','costo','costo_detalle'];
 let ses = LS.get('sesP', null), orig = {}, edit = {}, vistos = [];
 // ---- listas especiales con nombre (ej. "Precio Rey", "Precio 4"); a cada cliente se le asigna una lista
 const CE = ['precio_1', 'precio_2', 'desde_2', 'precio_3', 'desde_3', 'precio_4', 'desde_4'];
@@ -118,7 +132,7 @@ async function cargarEsp() { try { ESPD = await apiGet({ a: 'especiales', k: ses
 function llenarLista() { $('#selLista').innerHTML = '<option value="">General (todos los clientes)</option>' + ESPD.listas.map(l => `<option value="${esc(l.id)}"${l.id == lista ? ' selected' : ''}>★ ${esc(l.nombre)} (${clientesDe(l.id).length} clientes)</option>`).join(''); }
 function prepararEsp() { if (!lista || eorig[lista]) return; const m = (ESPD.precios || {})[lista] || {}; eorig[lista] = {}; for (const c in m) eorig[lista][c] = Object.fromEntries(CE.map(k => [k, v(m[c][k])])); eedit[lista] = JSON.parse(JSON.stringify(eorig[lista])); }
 function cambiar(nuevo) { lista = nuevo; prepararEsp(); const l = listaDe(lista), cs = clientesDe(lista);
-  $('#ayEsp').hidden = !lista; $('#ayGen').hidden = !!lista; $('#ayNom').textContent = l ? l.nombre + (cs.length ? ' · la usan: ' + cs.map(nomCE).join(', ') : ' · todavía ningún cliente la usa') : ''; $('#selLista').value = lista; pintar(); window.scrollTo(0, 0); }
+  $('#ayEsp').hidden = !lista; $('#ayGen').hidden = !!lista; $('#mgB').hidden = !!lista; $('#ayNom').textContent = l ? l.nombre + (cs.length ? ' · la usan: ' + cs.map(nomCE).join(', ') : ' · todavía ningún cliente la usa') : ''; $('#selLista').value = lista; pintar(); window.scrollTo(0, 0); }
 const v = x => (x === null || x === undefined) ? '' : String(x);
 const n2 = x => { if (x == null) return ''; const s = String(x).replace(/[Ll]\.?|\s|,/g, ''); return s === '' ? '' : (isFinite(+s) ? +s : NaN); };
 
@@ -199,6 +213,10 @@ function tarjeta(p) {
     <label class="f"><span>★ Especial desde (cantidad)</span>${inp('desde_especial', 'vacío = desde 1', 'numeric')}</label>
     <label class="f"><span>★ Autorizado desde (cantidad)</span>${inp('desde_autorizado', 'vacío = desde 1', 'numeric')}</label>
    </div>
+   <div class="cst"><div class="ct">💰 Costo y ganancia <small>· solo vos lo ves</small></div>
+    <div class="g"><label class="f"><span>Costo por ${esc(r.unidad_mayoreo || 'unidad de mayoreo')} (con ISV)</span>${inp('costo', 'vacío = sin costo')}</label>
+    <label class="f"><span>Costo por ${esc(r.unidad_detalle || 'unidad de detalle')}</span>${inp('costo_detalle', 'vacío = sin detalle')}</label></div>
+    <div class="mg">${mgHTML(r)}</div></div>
    <div class="res">${resumen(c, r)}</div>
    ${er.length ? `<div class="err">${er.map(esc).join('<br>')}</div>` : ''}
    <details${r.grupo ? '' : ''}><summary>Grupo por volumen (opcional)</summary>
@@ -212,6 +230,111 @@ function tarjeta(p) {
    </details>
   </div>`;
 }
+/* ===== 💰 COSTOS Y GANANCIA (solo oficina). % = ganancia sobre el costo, igual que en el Excel ===== */
+const pctTxt = x => (Math.round(x * 1000) / 10).toLocaleString('es-HN') + '%';
+const mgCls = x => x < 0 ? 'm-n' : x < .10 ? 'm-r' : x < .15 ? 'm-a' : 'm-v';
+function margenes(r) {
+  const co = n2(r.costo), cd = n2(r.costo_detalle), out = [];
+  const add = (lbl, p, base) => { p = n2(p); if (p === '' || Number.isNaN(p) || !p || !(base > 0)) return; out.push({ lbl, p, pct: (p - base) / base, g: p - base }); };
+  if (co > 0) { [1, 2, 3, 4].forEach(i => add('P' + i + (i > 1 && n2(r['desde_' + i]) ? ' (' + n2(r['desde_' + i]) + '+)' : ''), r['precio_' + i], co)); add('★ Especial', r.precio_especial, co); add('★ Autorizado', r.precio_autorizado, co); }
+  if (cd > 0) add('Detalle', r.precio_detalle, cd);
+  return out;
+}
+function mgHTML(r) {
+  const co = n2(r.costo), cd = n2(r.costo_detalle);
+  if (!(co > 0) && !(cd > 0)) return '<span class="mgx">Escriba el costo para ver cuánto gana en cada precio.</span>';
+  const m = margenes(r); if (!m.length) return '<span class="mgx">Falta el precio para calcular.</span>';
+  const bajo = m.filter(x => x.pct < .10);
+  return m.map(x => `<span class="mgc ${mgCls(x.pct)}">${esc(x.lbl)} <b>${pctTxt(x.pct)}</b> <i>${x.g >= 0 ? '+' : ''}${fmt(x.g).replace('L ', 'L')}</i></span>`).join('') +
+    (bajo.some(x => x.pct < 0) ? '<div class="mga n">⛔ Hay un precio por debajo del costo: pierde dinero.</div>' : bajo.length ? '<div class="mga">⚠ Ganancia menor de 10% en ' + bajo.map(x => x.lbl).join(', ') + '.</div>' : '');
+}
+// ---- Reporte de margen
+$('#bRep').onclick = () => {
+  const filas = PRODUCTOS.map(p => { const c = p.c.toUpperCase(), r = filaDe(c), m = margenes(r); return { p, r, m, min: m.length ? Math.min(...m.map(x => x.pct)) : null, p1: (m.find(x => x.lbl == 'P1') || {}).pct }; });
+  const con = filas.filter(f => f.min !== null).sort((a, b) => a.min - b.min), sin = filas.filter(f => f.min === null);
+  const grupo = (tit, l, cls) => l.length ? `<h3 class="rph ${cls}">${tit} · ${l.length}</h3>` + l.map(f => `<div class="rpr"><div><b>${esc(f.p.n)}</b><small>${esc(f.p.c)}${n2(f.r.costo) > 0 ? ' · costo ' + fmt(n2(f.r.costo)) + (f.r.unidad_mayoreo ? ' por ' + esc(f.r.unidad_mayoreo) : '') : ''}</small></div><div class="rpc">${f.m.map(x => `<span class="mgc ${mgCls(x.pct)}">${esc(x.lbl)} <b>${pctTxt(x.pct)}</b></span>`).join('')}</div></div>`).join('') : '';
+  const n = con.filter(f => f.min < 0).length, r10 = con.filter(f => f.min >= 0 && f.min < .10), a15 = con.filter(f => f.min >= .10 && f.min < .15), ok = con.filter(f => f.min >= .15);
+  const p1 = con.filter(f => f.p1 != null), prom = p1.length ? p1.reduce((s, f) => s + f.p1, 0) / p1.length : 0;
+  abrirOv('📊 Reporte de margen', `<p class="rpn">Ganancia sobre el costo, igual que en su Excel. Se ordena por el precio que <b>menos deja</b> de cada producto.${cambios().length ? ' <b>Incluye cambios sin guardar.</b>' : ''}</p>
+    <div class="rpk"><div><b>${con.length}</b><span>con costo</span></div><div class="${n ? 'm-n' : ''}"><b>${n}</b><span>pierden</span></div><div class="${r10.length ? 'm-r' : ''}"><b>${r10.length}</b><span>menos de 10%</span></div><div><b>${p1.length ? pctTxt(prom) : '—'}</b><span>promedio P1</span></div></div>
+    ${grupo('⛔ Por debajo del costo', con.filter(f => f.min < 0), 'm-n')}${grupo('🔴 Menos de 10%', r10, 'm-r')}${grupo('🟡 Entre 10% y 15%', a15, 'm-a')}${grupo('🟢 15% o más', ok, 'm-v')}
+    ${sin.length ? `<details><summary>Sin costo todavía · ${sin.length}</summary><p class="rpn">${sin.map(f => esc(f.p.n)).join(' · ')}</p></details>` : ''}`, '');
+};
+// ---- Cargar costos desde el Excel (se lee aquí en su computadora; no se sube a ningún lado hasta que toque Guardar)
+const KX = s => quitarAc(String(s || '')).toUpperCase().replace(/[^A-Z0-9\/]/g, '');
+const ALIAS = { PLATOHONDO6: 'P-6H', PLATO6: 'P-6', PLATO7: 'P-7', PLATO8: 'P-8', 'PLATO9C/D': 'P-9CD', 'PLATO9S/D': 'P-9', 'PLATO10C/D': 'P-10CD', 'PLATO10S/D': 'P-10',
+  BANDEJA1P: 'T-1', 'BANDEJA11/2P': 'T-1.5', BANDEJA2P: 'T-2', BANDEJA3P: 'T-3', CONT6X6: 'C-3', 'CONT7X7C/D': 'C-7CD', 'CONT7X7S/D': 'C-7', 'CONT8X8C/D': 'C-8CD', 'CONT8X8S/D': 'C-8', 'CONT9X9S/D': 'C-9',
+  'ALUMINIORECTOBLONG21/4LBC/TAPA': 'FO-2062', 'ALUMINIORECTOBLONG1LBC/TAPA': 'FO-2059', 'ALUMINIORECT1/2SECO': 'FO-320', 'ALUMINIORECT1/2HONDO': 'FO-321', ALUMINIORECTFULLPIERNA: 'FO-8540', ALUMINIOOVALFULL: 'FO-324', 'TAPAPLASTICADOMO1/2SECOYHONDO': 'FO-321LDL',
+  ALUMINIO25SQFT: 'F025C', ALUMINIO75SQFT: 'F075C', ALUMINIO200SQFT: 'F0200C', ALUMINIO500SQFT: 'F0500C', ALUMINIO1000SQFT: 'F01000C',
+  PLASTICCLINGPAPELRESINITE24X200: 'PC-12X200', PLASTICCLINGPAPELRESINITE4X2000: 'PC-12X2000', CLASSICCLINGECOPAPELRESINITE4X2000: 'CC-ECO-12X2000',
+  BABYSECWIPE80UNID: 'BABYSEC-TOA-80', BABYMAGICWIPE80UNID: 'MAGIC-80', BABYMAGICXLWIPE80UNID: 'MAGIC-XL-80',
+  PANALBABYSECULTRACH50UNID: 'BABYSEC-CH', PANALBABYSECULTRAM50UNID: 'BABYSEC-M', PANALBABYSECULTRAG50UNID: 'BABYSEC-G', PANALBABYSECULTRAXG50UNID: 'BABYSEC-XG', PANALBABYSECULTRAXXG50UNID: 'BABYSEC-XXG',
+  PAPELHIGIENICOCARINOSO1ROLLO: 'CAR-1000-1', PAPELHIGIENICOCARINOSO4ROLLOS: 'CAR-1000-4', PAPELHIGIENICOCARINOSO6ROLLOS: 'CAR-1000-6', PAPELHIGIENICOCARINOSO12ROLLOS: 'CAR-1000-12',
+  'MEGA:PAPELHIGIENICOCARINOSO4ROLLOS': 'CAR-MEGA-4', 'MEGA:PAPELHIGIENICOCARINOSO12ROLLOS': 'CAR-MEGA-12',
+  PAPELTOALLAFIESTA60HD: 'FIESTA-ABS-60', PAPELTOALLAFIESTAMEGA100HD: 'FIESTA-MEGA-100', PAPELHIGIENICOBINGO1ROLLO: 'BINGO-1000-1', PAPELHIGIENICOBINGO4ROLLOS: 'BINGO-1000-4', SERVILLETABINGO100UNID: 'BINGO-SERV-100G',
+  VASOULTRAPACPLASTICONO10: 'ULTRA-10', VASOULTRAPACPLASTICONO8: 'ULTRA-8', VASOFOAMNO6: 'PLAST-6OZ', VASOFOAMNO10: 'PLAST-10OZ', VASOFOAMNO32: 'POLY-32OZ',
+  TENEDORPARTYPAC: 'TEN-MPB', CUCHARAPARTYPAC: 'CUCHA-MPB', CUCHARAPARTYPACSOPERA: 'CUCHA-SGPB', TENEDORPARTYPACXL: 'TEN-XLPB', PAJILLAFORRADACAJITA500UNID: 'PAJ-JUMBO-775',
+  GUANTESDESECHABLESNITRILOLNEGRO: 'PCP-GDNN-L', GUANTESDESECHABLESNITRILOMNEGRO: 'PCP-GDNN-M' };
+const DUDA = ['VASOFOAMNO6', 'VASOFOAMNO10', 'VASOFOAMNO32', 'CUCHARAPARTYPACSOPERA', 'PAJILLAFORRADACAJITA500UNID'];
+const r2c = x => Math.round(x * 100) / 100;
+// Lee una hoja del Excel: busca la fila con COSTO y PRESENTACION; el detalle sale de "precio detalle ÷ (1 + %)"
+function leerCostos(rows) {
+  const T = x => typeof x == 'string' ? KX(x) : '';
+  const hi = rows.findIndex(r => r && r.some(x => T(x) == 'COSTO') && r.some(x => T(x) == 'PRESENTACION')); if (hi < 0) return null;
+  const H = rows[hi], cc = H.findIndex(x => T(x) == 'COSTO'), pc = H.findIndex(x => T(x) == 'PRESENTACION'), nc = Math.max(0, cc - 2);
+  let det = H.findIndex(x => T(x) == 'DETALLE'), sec = '', out = [];
+  for (let i = hi + 1; i < rows.length; i++) { const r = rows[i] || [];
+    if (T(r[pc]) == 'PRESENTACION') { det = r.findIndex(x => T(x) == 'DETALLE'); if (typeof r[nc] == 'string' && r[nc].trim()) sec = KX(r[nc]); continue; }
+    const dd = r.findIndex((x, j) => j > pc && T(x) == 'DETALLE'); if (dd >= 0) det = dd;
+    const nom = typeof r[nc] == 'string' ? r[nc].trim() : '', co = r[cc];
+    if (nom && typeof co != 'number') { sec = KX(nom); continue; }
+    if (!nom || typeof co != 'number' || !(co > 0)) continue;
+    const k = KX(nom), dp = r[det], dq = r[det + 1];
+    let cd = det >= 0 && typeof dp == 'number' && typeof dq == 'number' && dq > 0 && dq < 5 ? r2c(dp / (1 + dq)) : ''; if (cd !== '' && cd >= co * .8) cd = '';   /* si el "detalle" es casi el costo completo, es la caja, no detalle */
+    out.push({ nom, k, sec, costo: r2c(co), cd,
+      c: ALIAS[sec + ':' + k] || ALIAS[k] || '', duda: DUDA.includes(k) });
+  }
+  return out;
+}
+function avisoCosto(c, x) {
+  const r = filaDe(c), p1 = n2(r.precio_1), de = n2(r.precio_detalle), w = [];
+  if (p1 > 0 && p1 < x.costo) w.push('su precio 1 (' + fmt(p1) + ') es menor que este costo');
+  else if (p1 > 0 && p1 / x.costo > 2.5) w.push('el precio 1 es ' + Math.round(p1 / x.costo) + ' veces el costo: ¿es otra unidad?');
+  if (x.cd && de > 0 && (de < x.cd || de / x.cd > 3)) w.push('revise el costo de detalle');
+  if (x.duda) w.push('revise que sea este producto');
+  return w;
+}
+function cargarSheetJS() { return window.XLSX ? Promise.resolve() : new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = ok; s.onerror = () => mal(Error('No se pudo cargar el lector de Excel. Revise el internet.')); document.head.appendChild(s); }); }
+$('#bImp').onclick = () => {
+  const { o, cerrar } = abrirOv('📥 Cargar costos del Excel', `<p class="rpn">Escoja su archivo <b>LISTA PRECIOS FOAM Y PAPEL</b>. Se usa la columna <b>COSTO (con ISV)</b>. El costo de detalle se calcula con el precio de detalle y su %.<br>No se guarda nada hasta que revise y toque <b>Guardar</b> abajo.</p>
+    <input type="file" id="xf" class="xf" accept=".xlsx,.xls"><label class="f" id="xsw" hidden><span>Hoja</span><select id="xs"></select></label><div id="xr"></div>`,
+    '<button class="b l" id="xx">Cancelar</button><button class="b r" id="xok" disabled>Poner costos</button>');
+  let wb = null, filas = [];
+  o.querySelector('#xx').onclick = cerrar;
+  const leer = () => { const ws = wb.Sheets[o.querySelector('#xs').value], rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null }); filas = leerCostos(rows) || [];
+    if (!filas.length) { o.querySelector('#xr').innerHTML = '<p class="err">Esa hoja no tiene la columna COSTO. Escoja otra hoja.</p>'; o.querySelector('#xok').disabled = true; return; }
+    const usados = {}; filas.forEach(x => { if (x.c && !PRODUCTOS.some(p => p.c.toUpperCase() == x.c)) x.c = ''; if (x.c) { if (usados[x.c]) x.c = ''; else usados[x.c] = 1; } });
+    pintarX(); };
+  const opts = sel => '<option value="">— no cargar —</option>' + PRODUCTOS.map(p => `<option value="${p.c.toUpperCase()}"${p.c.toUpperCase() == sel ? ' selected' : ''}>${esc(p.n)}</option>`).join('');
+  const pintarX = () => { const n = filas.filter(x => x.c).length;
+    o.querySelector('#xr').innerHTML = `<p class="rpn"><b>${n}</b> de ${filas.length} productos del Excel están en su catálogo. Los que digan <b>—&nbsp;no cargar&nbsp;—</b> no se tocan; puede escoger el producto a mano.</p>` +
+      filas.map((x, i) => { const w = x.c ? avisoCosto(x.c, x) : [], ya = x.c ? n2(filaDe(x.c).costo) : '';
+        return `<div class="xrow${x.c ? '' : ' off'}${w.length ? ' warn' : ''}"><div class="xn"><b>${esc(x.nom)}</b><small>Costo ${fmt(x.costo)}${x.cd ? ' · detalle ' + fmt(x.cd) : ''}${ya > 0 && ya != x.costo ? ' · antes ' + fmt(ya) : ''}</small>${w.length ? `<em>⚠ ${w.map(esc).join(' · ')}</em>` : ''}</div><select data-xi="${i}">${opts(x.c)}</select></div>`; }).join('');
+    o.querySelector('#xok').disabled = !n; o.querySelector('#xok').textContent = 'Poner costos (' + n + ')'; };
+  o.querySelector('#xr').addEventListener('change', e => { const i = e.target.dataset.xi; if (i === undefined) return; const nv = e.target.value;
+    if (nv && filas.some((x, j) => j != i && x.c == nv)) { e.target.value = filas[i].c; return toast('Ese producto ya está escogido en otra fila'); } filas[i].c = nv; filas[i].duda = false; pintarX(); });
+  o.querySelector('#xf').onchange = async e => { const f = e.target.files[0]; if (!f) return; o.querySelector('#xr').innerHTML = '<p class="rpn">Leyendo…</p>';
+    try { await cargarSheetJS(); wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      const con = wb.SheetNames.filter(n => { const r = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: null }).slice(0, 20); return r.some(x => x && x.some(y => typeof y == 'string' && KX(y) == 'COSTO')); });
+      if (!con.length) throw Error('El archivo no tiene ninguna hoja con la columna COSTO');
+      const def = con.filter(n => /TODAS\s*RUTAS/i.test(n)).pop() || con[con.length - 1];
+      o.querySelector('#xs').innerHTML = con.map(n => `<option${n == def ? ' selected' : ''}>${esc(n)}</option>`).join(''); o.querySelector('#xsw').hidden = false; leer(); }
+    catch (er) { o.querySelector('#xr').innerHTML = `<p class="err">${esc(er.message)}</p>`; } };
+  o.querySelector('#xs').onchange = leer;
+  o.querySelector('#xok').onclick = () => { let n = 0;
+    filas.forEach(x => { if (!x.c) return; const r = filaDe(x.c); r.costo = String(x.costo); if (x.cd !== '') r.costo_detalle = String(x.cd); n++; });
+    cerrar(); if (lista) cambiar(''); else pintar(); toast(n + ' costos puestos. Revíselos y toque Guardar abajo ✓'); };
+};
 const quitarAc = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function pintar() {
   const q = quitarAc($('#q').value.trim()), secs = [...new Set(PRODUCTOS.map(p => p.s))];
@@ -225,7 +348,7 @@ function refrescar(card) { const c = card.dataset.c, r = fila(c), er = errores(r
   card.classList.toggle('mod', cambiado(c)); card.classList.toggle('bad', er.length > 0);
   const g = filaDe(c); card.querySelector('.res').innerHTML = lista ? (r.precio_1 !== '' ? 'Su precio: ' + resumen(c, Object.assign({}, r, { unidad_mayoreo: g.unidad_mayoreo, grupo: g.grupo, unidad: g.unidad })) : '<span style="color:#777">Usa el precio general</span>') : resumen(c, r);
   let e = card.querySelector('.err'); if (er.length) { if (!e) { e = document.createElement('div'); e.className = 'err'; card.querySelector('.res').after(e); } e.innerHTML = er.map(esc).join('<br>'); } else if (e) e.remove();
-  const ro = card.querySelectorAll('.er input[readonly]')[1]; if (ro) ro.value = r.precio_1; barra(); }
+  const ro = card.querySelectorAll('.er input[readonly]')[1]; if (ro) ro.value = r.precio_1; const mg = card.querySelector('.mg'); if (mg && !lista) mg.innerHTML = mgHTML(r); barra(); }
 $('#lista').addEventListener('input', e => { const i = e.target; if (!i.dataset.k) return; const card = i.closest('.p'); const k = i.dataset.k;
   let val = i.value; if (k == 'grupo') val = val.toUpperCase(); if (['unidad', 'unidad_detalle', 'unidad_mayoreo'].includes(k)) val = val.toLowerCase();
   fila(card.dataset.c)[k] = val.trim(); refrescar(card); });
@@ -244,7 +367,9 @@ $('#go').onclick = async () => {
     catch (e) { toast('No se guardó: ' + e.message); }
     $('#go').disabled = false; $('#go').textContent = 'Guardar'; return; }
   $('#go').disabled = true; $('#go').textContent = 'Guardando…';
-  try { const j = await apiPost({ a: 'precios', k: ses.k, filas }); c.forEach(k => orig[k] = JSON.parse(JSON.stringify(edit[k]))); pintar(); toast((j.actualizados || c.length) + ' productos guardados ✓ Los vendedores ya ven los precios nuevos'); }
+  /* solo se mandan los datos que cambiaron (más rápido, y no se toca lo demás) */
+  const filasG = c.map(k => { const a = orig[k] || {}, b = edit[k] || {}, o = { codigo: k }; CAMPOS.forEach(f => { if (v(a[f]) !== v(b[f])) o[f] = b[f]; }); return o; });
+  try { const j = await apiPost({ a: 'precios', k: ses.k, filas: filasG }); c.forEach(k => orig[k] = JSON.parse(JSON.stringify(edit[k]))); pintar(); toast((j.actualizados || c.length) + ' productos guardados ✓ Los vendedores ya ven los precios nuevos'); }
   catch (e) { toast('No se guardó: ' + e.message); }
   $('#go').disabled = false; $('#go').textContent = 'Guardar';
 };
