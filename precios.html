@@ -74,6 +74,11 @@ label.f{margin:10px 0}
 
 /* ===== Azul difuminado (estilo tarjeta OnePay) ===== */
 header,#ped .ph{background:linear-gradient(115deg,#0b3150 0%,#0f3d5e 35%,#17577f 70%,#2a7aa8 100%)!important;border-bottom-color:#1fa3ff!important}
+.ph .cst1{flex:none;width:118px;display:flex;flex-direction:column;gap:3px}.cst1 span{font-size:.7em;font-weight:800;color:#14532d}
+.cst1 input{width:100%;border:1px solid #9fd3b2;background:#f3faf5;border-radius:10px;padding:8px 9px;font:inherit;font-weight:700;box-sizing:border-box}
+.esc.conpc .eh,.esc.conpc .er{grid-template-columns:44px 1fr 1fr 70px}
+input.pc{width:100%;box-sizing:border-box;text-align:center;font-weight:700;background:#f3faf5!important;border:1px solid #9fd3b2!important;color:#14532d}input.pc.neg{color:#c0392b}
+.cpc{display:grid!important;grid-template-columns:1fr 70px;gap:6px;font-size:1em!important;color:inherit!important;font-weight:400!important}
 </style>
 </head>
 <body>
@@ -104,7 +109,7 @@ header,#ped .ph{background:linear-gradient(115deg,#0b3150 0%,#0f3d5e 35%,#17577f
 <script src="comun.js"></script>
 <script>
 const PRODUCTOS = window.PRODUCTOS;
-const CAMPOS = ['precio_detalle','unidad_detalle','precio_1','unidad_mayoreo','precio_2','desde_2','precio_3','desde_3','precio_4','desde_4','precio_especial','desde_especial','precio_autorizado','desde_autorizado','grupo','equiv','unidad','agotado'];
+const CAMPOS = ['precio_detalle','unidad_detalle','precio_1','unidad_mayoreo','precio_2','desde_2','precio_3','desde_3','precio_4','desde_4','precio_especial','desde_especial','precio_autorizado','desde_autorizado','grupo','equiv','unidad','agotado','costo'];
 let ses = LS.get('sesP', null), orig = {}, edit = {}, vistos = [];
 // ---- listas especiales con nombre (ej. "Precio Rey", "Precio 4"); a cada cliente se le asigna una lista
 const CE = ['precio_1', 'precio_2', 'desde_2', 'precio_3', 'desde_3', 'precio_4', 'desde_4'];
@@ -175,13 +180,18 @@ function tarjetaEsp(p) {
    ${er.length ? `<div class="err">${er.map(esc).join('<br>')}</div>` : ''}
   </div>`;
 }
+/* ===== Costo y % de utilidad (solo en este editor; el servidor no se lo manda a vendedores ni clientes)
+   % = ganancia sobre el costo, igual que en su Excel. Escriba el % y le pone el precio, o escriba el precio y le sale el %. */
+const pcDe = (precio, costo) => { const p = n2(precio), c = n2(costo); return p > 0 && c > 0 ? String(Math.round((p - c) / c * 1000) / 10) : ''; };
+const pcBox = (k, r) => `<input class="pc" data-pk="${k}" value="${pcDe(r[k], r.costo)}" inputmode="decimal" placeholder="%" aria-label="% utilidad ${k}">`;
+function pintarPc(card, menos) { const r = fila(card.dataset.c); card.querySelectorAll('[data-pk]').forEach(x => { if (x !== menos) { x.value = pcDe(r[x.dataset.pk], r.costo); x.classList.toggle('neg', n2(x.value) < 0); } }); }
 function tarjeta(p) {
   if (lista) return tarjetaEsp(p);
   const c = p.c.toUpperCase(), r = filaDe(c), er = errores(r);
   const inp = (k, ph, tip = 'decimal') => `<input data-k="${k}" value="${esc(r[k])}" inputmode="${tip}" placeholder="${ph}" aria-label="${k}">`;
   const ag = /^(si|sí|x|1|true|agotado)$/i.test(String(r.agotado || ''));
   return `<div class="p${cambiado(c) ? ' mod' : ''}${er.length ? ' bad' : ''}${ag ? ' agp' : ''}" data-c="${c}">
-   <div class="ph"><img src="${p.i}_s.jpg" alt=""><div><b>${esc(p.n)}</b><small>${esc(p.c)} · ${esc(p.d)}</small>${r.grupo ? `<br><span class="chip">Grupo ${esc(r.grupo)}</span>` : ''}</div></div>
+   <div class="ph"><img src="${p.i}_s.jpg" alt=""><div><b>${esc(p.n)}</b><small>${esc(p.c)} · ${esc(p.d)}</small>${r.grupo ? `<br><span class="chip">Grupo ${esc(r.grupo)}</span>` : ''}</div><label class="cst1"><span>Costo (L)</span>${inp('costo', '0.00')}</label></div>
    <button class="stk${ag ? ' no' : ''}" data-stk="${c}">${ag ? '🚫 SIN STOCK · tocar cuando vuelva a haber' : '✅ Hay stock · tocar si se agotó'}</button>
    <div class="g">
     <label class="f det"><span>Precio detalle (L)</span>${inp('precio_detalle', 'vacío = sin detalle')}</label>
@@ -189,13 +199,13 @@ function tarjeta(p) {
     <label class="f"><span>Precio 1 · mayoreo (L)</span>${inp('precio_1', '0.00')}</label>
     <label class="f"><span>Mayoreo se vende por</span>${inp('unidad_mayoreo', 'fardo, caja…', 'text')}</label>
    </div>
-   <div class="esc"><div class="eh"><span>Nivel</span><span>Desde (cantidad)</span><span>Precio (L)</span></div>
-    <div class="er"><b>P1</b><input value="1" readonly aria-label="desde 1"><input value="${esc(r.precio_1)}" readonly aria-label="precio 1 (arriba)"></div>
-    ${[2, 3, 4].map(i => `<div class="er"><b>P${i}</b>${inp('desde_' + i, 'ej. ' + [0, 0, 5, 25, 100][i], 'numeric')}${inp('precio_' + i, 'vacío = no usa')}</div>`).join('')}
+   <div class="esc conpc"><div class="eh"><span>Nivel</span><span>Desde (cantidad)</span><span>Precio (L)</span><span>% Util.</span></div>
+    <div class="er"><b>P1</b><input value="1" readonly aria-label="desde 1"><input value="${esc(r.precio_1)}" readonly aria-label="precio 1 (arriba)">${pcBox('precio_1', r)}</div>
+    ${[2, 3, 4].map(i => `<div class="er"><b>P${i}</b>${inp('desde_' + i, 'ej. ' + [0, 0, 5, 25, 100][i], 'numeric')}${inp('precio_' + i, 'vacío = no usa')}${pcBox('precio_' + i, r)}</div>`).join('')}
    </div>
    <div class="g espg">
-    <label class="f"><span>★ Precio Especial (L)</span>${inp('precio_especial', 'vacío = precio normal')}</label>
-    <label class="f"><span>★ Precio Autorizado (L)</span>${inp('precio_autorizado', 'vacío = precio normal')}</label>
+    <label class="f"><span>★ Precio Especial (L)</span><span class="cpc">${inp('precio_especial', 'vacío = precio normal')}${pcBox('precio_especial', r)}</span></label>
+    <label class="f"><span>★ Precio Autorizado (L)</span><span class="cpc">${inp('precio_autorizado', 'vacío = precio normal')}${pcBox('precio_autorizado', r)}</span></label>
     <label class="f"><span>★ Especial desde (cantidad)</span>${inp('desde_especial', 'vacío = desde 1', 'numeric')}</label>
     <label class="f"><span>★ Autorizado desde (cantidad)</span>${inp('desde_autorizado', 'vacío = desde 1', 'numeric')}</label>
    </div>
@@ -228,7 +238,14 @@ function refrescar(card) { const c = card.dataset.c, r = fila(c), er = errores(r
   const ro = card.querySelectorAll('.er input[readonly]')[1]; if (ro) ro.value = r.precio_1; barra(); }
 $('#lista').addEventListener('input', e => { const i = e.target; if (!i.dataset.k) return; const card = i.closest('.p'); const k = i.dataset.k;
   let val = i.value; if (k == 'grupo') val = val.toUpperCase(); if (['unidad', 'unidad_detalle', 'unidad_mayoreo'].includes(k)) val = val.toLowerCase();
-  fila(card.dataset.c)[k] = val.trim(); refrescar(card); });
+  fila(card.dataset.c)[k] = val.trim(); refrescar(card); if (!lista) pintarPc(card); });
+// escribir el % → calcula el precio con el costo
+$('#lista').addEventListener('input', e => { const i = e.target; if (!i.dataset.pk) return; const card = i.closest('.p'), r = fila(card.dataset.c), co = n2(r.costo), q = n2(i.value);
+  if (!(co > 0)) { i.value = ''; return toast('Primero escriba el costo arriba'); }
+  if (i.value.trim() === '' || Number.isNaN(q)) return;
+  const pr = String(Math.round(co * (1 + q / 100) * 100) / 100); r[i.dataset.pk] = pr;
+  const box = card.querySelector(`[data-k="${i.dataset.pk}"]`); if (box) box.value = pr;
+  i.classList.toggle('neg', q < 0); refrescar(card); pintarPc(card, i); });
 $('#lista').addEventListener('click', e => { if (e.target.dataset.act != 'grupo') return; const c = e.target.closest('.p').dataset.c, r = filaDe(c), g = r.grupo; let n = 0;
   for (const k in edit) if (k != c && edit[k].grupo == g) { ['desde_2', 'desde_3', 'desde_4', 'unidad'].forEach(f => edit[k][f] = r[f]); n++; }
   pintar(); toast(`Escalas copiadas a ${n} productos del grupo ${g}`); });
