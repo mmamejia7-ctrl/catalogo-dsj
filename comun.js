@@ -19,7 +19,7 @@ function parseCSV(t) { const r = []; let row = [], c = '', q = false; for (let i
 function csvAObjs(t) { const r = parseCSV(t); const h = r[0].map(x => x.trim().toLowerCase()); return r.slice(1).filter(x => x.join('')).map(x => Object.fromEntries(h.map((k, i) => [k, x[i]]))); }
 
 // Solo los productos que en el catálogo dicen "2 paq. = 1 fardo" (Cariñoso y Bingo de 1 rollo)
-function medioFardo(c) { const p = (window.PRODUCTOS || []).find(x => String(x.c).toUpperCase() == String(c).toUpperCase()); return !!(p && /paq\. = 1 fardo/i.test(p.d || '')); }
+function medioFardo(c) { const p = (window.PRODUCTOS || []).find(x => String(x.c).toUpperCase() == String(c).toUpperCase()); return !!(p && /(paq\.|medios) = 1 fardo/i.test(p.d || '')); }
 // Convierte filas de la hoja en { CODIGO: {det, p:[p1,p2,p3,p4], d:[1,d2,d3,d4]} }
 function mapaPrecios(rows) {
   const m = {};
@@ -62,7 +62,7 @@ async function apiPost(obj) {
 
 
 // Unidad en que se vende según el tipo de precio (paquete, fardo, caja…)
-const plural = (u, n) => !u ? '' : n == 1 ? u : /s$/.test(u) ? u : /[aeiou]$/.test(u) ? u + 's' : u + 'es';
+const plural = (u, n) => !u ? '' : n == 1 ? u : /^medio fardo$/i.test(u) ? 'medios fardos' : /s$/.test(u) ? u : /[aeiou]$/.test(u) ? u + 's' : u + 'es';
 function uVenta(c, tipo, mapa) { const x = (mapa || window._PRECIOS || {})[String(c).toUpperCase()]; if (!x) return ''; return tipo == 'detalle' && (x.det || x.ud) ? (x.ud || '') : (x.um || ''); }
 
 // ---------------- FARDOS POR GRUPO ----------------
