@@ -91,6 +91,18 @@ function imprimir(html, formato) {
   setTimeout(() => window.print(), 150);
 }
 function fechaTxt(p) { return (p.dia || hoyISO()).split('-').reverse().join('/') + (p.hora ? ' ' + p.hora : ''); }
+/* número a letras: 5486.65 → "CINCO MIL CUATROCIENTOS OCHENTA Y SEIS LEMPIRAS 65/100 M.N." */
+function enLetras(n) {
+  const U = ['', 'UNO', 'DOS', 'TRES', 'CUATRO', 'CINCO', 'SEIS', 'SIETE', 'OCHO', 'NUEVE', 'DIEZ', 'ONCE', 'DOCE', 'TRECE', 'CATORCE', 'QUINCE', 'DIECISÉIS', 'DIECISIETE', 'DIECIOCHO', 'DIECINUEVE', 'VEINTE', 'VEINTIUNO', 'VEINTIDÓS', 'VEINTITRÉS', 'VEINTICUATRO', 'VEINTICINCO', 'VEINTISÉIS', 'VEINTISIETE', 'VEINTIOCHO', 'VEINTINUEVE'];
+  const D = ['', '', '', 'TREINTA', 'CUARENTA', 'CINCUENTA', 'SESENTA', 'SETENTA', 'OCHENTA', 'NOVENTA'];
+  const C = ['', 'CIENTO', 'DOSCIENTOS', 'TRESCIENTOS', 'CUATROCIENTOS', 'QUINIENTOS', 'SEISCIENTOS', 'SETECIENTOS', 'OCHOCIENTOS', 'NOVECIENTOS'];
+  const cien = x => { if (x == 100) return 'CIEN'; const c = Math.floor(x / 100), r = x % 100; let t = C[c]; if (r) t += (t ? ' ' : '') + (r < 30 ? U[r] : D[Math.floor(r / 10)] + (r % 10 ? ' Y ' + U[r % 10] : '')); return t; };
+  const mil = x => { const m = Math.floor(x / 1000), r = x % 1000; return [m ? (m == 1 ? 'MIL' : cien(m).replace(/UNO$/, 'UN') + ' MIL') : '', r ? cien(r) : ''].filter(Boolean).join(' '); };
+  const e = Math.floor(Math.round(n * 100) / 100), cts = Math.round((n - e) * 100), mm = Math.floor(e / 1e6), r = e % 1e6;
+  let t = [mm ? (mm == 1 ? 'UN MILLÓN' : mil(mm).replace(/UNO$/, 'UN') + ' MILLONES') : '', r ? mil(r) : ''].filter(Boolean).join(' ') || 'CERO';
+  t = t.replace(/UNO$/, 'UN').replace(/VEINTIUN(?= |$)/g, 'VEINTIÚN');
+  return t + (e == 1 ? ' LEMPIRA ' : ' LEMPIRAS ') + String(cts).padStart(2, '0') + '/100 M.N.';
+}
 function pedidoHTML(p, formato, op) {
   op = op || {};
   const t = formato == 'ticket';
@@ -105,8 +117,17 @@ function pedidoHTML(p, formato, op) {
   if (op.entrega) {   /* 🧾 NOTA DE ENTREGA para el cliente: logo, dirección y total (no es factura) */
     const nota = String(p.nota || '').replace(/\s*·?\s*Editado por la oficina[^·]*/g, '').trim();
     p = Object.assign({}, p, { nota });
-    cab = `<div class="ph ent"><div class="pl"><img src="logo.jpg" alt="DSJ"><div><div class="pt">DISTRIBUIDORA SAN JORGE</div><div class="pa">Bo. Mejía, Calle Principal · La Ceiba, Atlántida<br>Tel. 9416-7732</div></div></div><div class="ps">NOTA DE ENTREGA<br># ${esc(p.numero)}<small>Entregado: ${esc(p.liquidado_en || fechaTxt(p))}</small></div></div>
-   <div class="pm"><div><b>Cliente:</b> ${esc(p.cliente || '—')}</div>${p.negocio ? `<div><b>Negocio:</b> ${esc(p.negocio)}</div>` : ''}${p.telefono ? `<div><b>Tel:</b> ${esc(p.telefono)}</div>` : ''}<div><b>Fecha del pedido:</b> ${fechaTxt(p)}</div><div><b>Vendedor:</b> ${esc(p.vendedor || '—')}</div></div>`;
+    cab = `<div class="ph ent"><div class="pl"><img src="logo.jpg" alt="DSJ"><div><div class="pt">DISTRIBUIDORA SAN JORGE</div><div class="pa">Carretera CA-13, Barrio Buenos Aires · La Ceiba, Atlántida<br>RTN 01019014677016 · Tel. 9416-7732</div></div></div><div class="ps">NOTA DE ENTREGA<br># ${esc(p.numero)}<small>Entregado: ${esc(p.liquidado_en || fechaTxt(p))}</small></div></div>
+   <div class="pm"><div><b>Cliente:</b> ${esc(p.cliente || '—')}</div>${p.negocio ? `<div><b>Negocio:</b> ${esc(p.negocio)}</div>` : ''}${p.telefono ? `<div><b>Tel:</b> ${esc(p.telefono)}</div>` : ''}<div><b>Fecha del pedido:</b> ${fechaTxt(p)}</div><div><b>Vendedor:</b> ${esc(/^(marcos|oficina)/i.test(String(p.vendedor || '').trim()) ? 'Marcos Mejía' : (p.vendedor || '—'))}</div></div>`;
+  }
+  if (op.entrega) {   /* desglose: los precios ya traen el 15% de ISV incluido */
+    const sub = Math.round(p.total / 1.15 * 100) / 100, isv = Math.round((p.total - sub) * 100) / 100, cajas = fz.reduce((a, x) => a + x.n, 0);
+    const pieE = `<div class="pf ent"><div class="pe"><div class="pc"><b>Cantidad de ítems:</b> ${p.items.length}${cajas ? ` &nbsp; <b>Fardos/cajas:</b> ${Math.round(cajas * 10) / 10}` : ''}</div>
+      ${p.nota ? `<div class="nt"><b>Comentario:</b> ${esc(p.nota)}</div>` : ''}
+      <div class="vl"><b>Valores en letras:</b><br>${enLetras(p.total)}</div>
+      <div class="frm">${firmaOK(p.firma) ? `<div><img src="${p.firma}" alt="Firma"><span>Recibí conforme</span></div>` : '<div><i></i><span>Recibí conforme</span></div>'}<div><i></i><span>Fecha de recibido por cliente</span></div></div></div>
+      <table class="dz"><tr><td>Sub total</td><td>L.</td><td>${fmt(sub).replace('L ', '')}</td></tr><tr><td>Importe gravado 15%</td><td>L.</td><td>${fmt(sub).replace('L ', '')}</td></tr><tr><td>15% ISV</td><td>L.</td><td>${fmt(isv).replace('L ', '')}</td></tr><tr class="tp"><td>TOTAL A PAGAR</td><td>L.</td><td>${fmt(p.total).replace('L ', '')}</td></tr></table></div>`;
+    return `<div class="doc ent">${cab}<table><thead><tr><th class="r">Cant.</th><th>Producto</th><th class="c">Nivel</th><th class="r">Precio</th><th class="r">Subtotal</th></tr></thead><tbody>${filas}</tbody></table>${pieE}</div>`;
   }
   const pie = `<div class="pf">${fzH}<div class="tt"><span>TOTAL</span><span>${fmt(p.total)}</span></div><div>${p.items.length} productos · ${unid} unidades</div>${p.nota ? `<div class="nt"><b>Nota:</b> ${esc(p.nota)}</div>` : ''}${firmaOK(p.firma) ? `<div class="fs"><img src="${p.firma}" alt="Firma"><div>Firma del cliente${p.cliente ? ': ' + esc(p.cliente) : ''}</div></div>` : '<div class="fi">Recibido: ______________________</div>'}</div>`;
   return t ? `<div class="doc">${cab}<div class="hr"></div>${filas}<div class="hr"></div>${pie}<div class="cut">- - - - - - - - - - - - - - - -</div></div>`

@@ -40,3 +40,10 @@
 .carta .ent .pa{font-size:12px;line-height:1.35;margin-top:2px}.carta .ent .ps{text-align:right;font-size:17px;line-height:1.25}.carta .ent .ps small{display:block;font-size:11px;font-weight:600;margin-top:3px}
 .carta .doc.ent th.c,.carta .doc.ent td.c{display:none}
 .carta .doc.ent th.r{text-align:right}.carta .doc.ent th{padding-left:6px;padding-right:6px}
+
+.carta .pf.ent{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin-top:10px;text-align:left}
+.carta .pf.ent .pe{font-size:12px;line-height:1.45}.carta .pf.ent .vl{margin-top:8px}.carta .pf.ent .nt{margin-top:6px}
+.carta .pf.ent .frm{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:34px}.carta .pf.ent .frm div{text-align:center;font-size:11px}
+.carta .pf.ent .frm i{display:block;border-top:1px solid #000;margin-bottom:3px}.carta .pf.ent .frm img{max-height:50px;display:block;margin:0 auto -6px}
+.carta .dz{width:100%;border-collapse:collapse;font-size:13px;align-self:start}.carta .dz td{padding:4px 2px;border-bottom:1px solid #ddd}.carta .dz td:nth-child(2){width:24px}.carta .dz td:last-child{text-align:right}
+.carta .dz tr.tp td{font-size:16px;font-weight:900;border-top:2px solid #000;border-bottom:0;padding-top:7px}
