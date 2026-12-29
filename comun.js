@@ -119,7 +119,7 @@ function pedidoHTML(p, formato, op) {
     const nota = String(p.nota || '').replace(/\s*·?\s*Editado por la oficina[^·]*/g, '').trim();
     p = Object.assign({}, p, { nota });
     const fEnt = String(p.liquidado_en || fechaTxt(p)).split(' ')[0], vNom = /^(marcos|oficina)/i.test(String(p.vendedor || '').trim()) ? 'Marcos Mejía' : (p.vendedor || '—');
-    cab = `<div class="ph ent"><div class="pl"><img src="logo.jpg" alt="DSJ"><div><div class="pt">DISTRIBUIDORA SAN JORGE</div><div class="pa">Carretera CA-13, Barrio Buenos Aires · La Ceiba, Atlántida<br>RTN 01019014677016 · Tel. 9416-7732</div></div></div><div class="ps fe"><table class="fpv"><tr><td>Fecha:</td><td>${esc(fEnt)}</td></tr><tr><td>Vence:</td><td>${esc(op.vence || fEnt)}</td></tr><tr><td>Forma de pago:</td><td>${esc(op.forma || 'CONTADO')}</td></tr><tr><td>Vendedor:</td><td>${esc(vNom)}</td></tr></table></div></div>
+    cab = `<div class="ph ent"><div class="pl"><img src="logo_dsj.png" alt="DSJ"><div><div class="pt">DISTRIBUIDORA SAN JORGE</div><div class="pa">Carretera CA-13, Barrio Buenos Aires · La Ceiba, Atlántida<br>RTN 01019014677016 · Tel. 9416-7732</div></div></div><div class="ps fe"><table class="fpv"><tr><td>Fecha:</td><td>${esc(fEnt)}</td></tr><tr><td>Vence:</td><td>${esc(op.vence || fEnt)}</td></tr><tr><td>Forma de pago:</td><td>${esc(op.forma || 'CONTADO')}</td></tr><tr><td>Vendedor:</td><td>${esc(vNom)}</td></tr></table></div></div>
    <div class="pm"><div class="pmt">DATOS DEL CLIENTE</div><div><b>Cliente:</b> ${esc(p.cliente || '—')}</div>${p.negocio ? `<div><b>Negocio:</b> ${esc(p.negocio)}</div>` : ''}${p.telefono ? `<div><b>Tel:</b> ${esc(p.telefono)}</div>` : ''}${op.rtn ? `<div><b>RTN:</b> ${esc(op.rtn)}</div>` : ''}<div><b>Fecha del pedido:</b> ${fechaTxt(p)}</div></div>`;
   }
   if (op.entrega) {   /* desglose: los precios ya traen el 15% de ISV incluido */
@@ -129,7 +129,7 @@ function pedidoHTML(p, formato, op) {
     const fEnt = String(p.liquidado_en || fechaTxt(p)).split(' ')[0], vNom = usr;
     if (t) {   /* 🧾 la misma nota en ticket de 3" */
       const fila = (a, b, c) => `<div class="tr${c ? ' ' + c : ''}"><span>${a}</span><span>${b}</span></div>`, L = x => fmt(x);
-      return `<div class="doc nt3"><div class="ph"><img class="lg" src="logo.jpg" alt=""><div class="pt">DISTRIBUIDORA SAN JORGE</div><div>Carretera CA-13, Barrio Buenos Aires</div><div>La Ceiba, Atlántida</div><div>RTN 01019014677016 · Tel. 9416-7732</div></div>
+      return `<div class="doc nt3"><div class="ph"><img class="lg" src="logo_dsj.png" alt="DSJ"><div class="pt">DISTRIBUIDORA SAN JORGE</div><div>Carretera CA-13, Barrio Buenos Aires</div><div>La Ceiba, Atlántida</div><div>RTN 01019014677016 · Tel. 9416-7732</div></div>
         <div class="hr"></div>${fila('Fecha:', esc(fEnt))}${fila('Vence:', esc(op.vence || fEnt))}${fila('Forma de pago:', esc(op.forma || 'CONTADO'))}${fila('Vendedor:', esc(vNom))}
         <div class="hr"></div><div><b>Cliente:</b> ${esc(p.cliente || '—')}</div>${p.negocio ? `<div><b>Negocio:</b> ${esc(p.negocio)}</div>` : ''}${p.telefono ? `<div><b>Tel:</b> ${esc(p.telefono)}</div>` : ''}${op.rtn ? `<div><b>RTN:</b> ${esc(op.rtn)}</div>` : ''}
         <div class="hr"></div>${p.items.map(it => `<div class="tl"><b>${esc(it.n)}</b>${fila(esc(it.q) + ' x ' + (it.precio ? L(it.precio) : '—'), (it.sub ? L(it.sub) : '—') + (op.isv ? ' ' + (esEx(it.c) ? 'E' : 'G') : ''))}</div>`).join('')}

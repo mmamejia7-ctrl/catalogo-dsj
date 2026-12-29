@@ -17,7 +17,7 @@
  .ticket .tl{margin:3px 0}.ticket .tr{display:flex;justify-content:space-between;font-size:10.5px}
  .ticket .tt{display:flex;justify-content:space-between;font-weight:900;font-size:15px;margin:2px 0}
  .ticket .fi{margin-top:14px}.ticket .cut{text-align:center;margin-top:6px}
- .ticket .nt3 .lg{width:20mm;display:block;margin:0 auto 2px}.ticket .nt3 .ph div{font-size:10.5px}.ticket .nt3 .ph .pt{font-size:14px}
+ .ticket .nt3 .lg{width:24mm;background:none;display:block;margin:0 auto 2px}.ticket .nt3 .ph div{font-size:10.5px}.ticket .nt3 .ph .pt{font-size:14px}
  .ticket .nt3 .vl{font-size:10px;margin-top:4px}.ticket .nt3 .gel{font-size:9.5px;margin-top:2px}.ticket .nt3 .fi2{margin-top:10px}
  .ticket .nt3 .pol{text-align:center;font-size:9.5px}.ticket .nt3 .pol b{font-size:11px}.ticket .nt3 .usr{font-size:9.5px;margin-top:4px}
  .ticket table{width:100%;border-collapse:collapse;font-size:11px}.ticket td{padding:2px 0;vertical-align:top}
@@ -39,7 +39,7 @@
 .fs{margin-top:10px;text-align:center}.fs img{max-width:60mm;max-height:22mm;display:block;margin:0 auto;border-bottom:1px solid #000}.fs div{font-size:10px;margin-top:2px}.carta .fs{text-align:left}.carta .fs img{margin:0;max-width:70mm}
 
 /* Nota de entrega */
-.carta .ph.ent{align-items:center}.carta .ent .pl{display:flex;gap:12px;align-items:center}.carta .ent .pl img{width:86px;height:auto}
+.carta .ph.ent{align-items:center}.carta .ent .pl{display:flex;gap:12px;align-items:center}.carta .ent .pl img{width:104px;height:auto;background:none}
 .carta .ent .pa{font-size:12px;line-height:1.35;margin-top:2px}.carta .ent .ps{text-align:right;font-size:17px;line-height:1.25}.carta .ent .ps small{display:block;font-size:11px;font-weight:600;margin-top:3px}
 .carta .doc.ent th.c,.carta .doc.ent td.c{display:none}
 .carta .doc.ent th.r{text-align:right}.carta .doc.ent th{padding-left:6px;padding-right:6px}
