@@ -125,7 +125,7 @@ header,#ped .ph{background:linear-gradient(115deg,#0b3150 0%,#0f3d5e 35%,#17577f
 .edq{grid-area:q;display:flex;align-items:center;gap:4px}.edq button{width:40px;height:40px;border-radius:10px;border:0;background:#1592e6;color:#fff;font:700 1.2em system-ui;cursor:pointer}
 .ov .edq input{width:64px;height:40px;font:700 1.05em system-ui,Arial;text-align:center;border:1px solid #c6d1dc;border-radius:10px;padding:0}
 .eds{grid-area:s;font-weight:800;color:#0f3d5e;text-align:right}.edx{position:absolute;top:8px;right:0;border:0;background:none;font-size:1.15em;cursor:pointer}
-.edA{margin:12px 0 4px}.ov .edA input{width:100%;font:500 1em system-ui,Arial;text-align:left;border:1px solid #c6d1dc;border-radius:10px;padding:11px 12px}
+.edA{margin:4px 0 8px;position:sticky;top:-1px;z-index:2;background:#fff;padding:6px 0}#edR{max-height:45vh;overflow:auto;box-shadow:0 6px 14px rgba(0,0,0,.08);border-radius:10px}.ov .edA input{width:100%;font:500 1em system-ui,Arial;text-align:left;border:1px solid #c6d1dc;border-radius:10px;padding:11px 12px}
 #edR button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef2f6;background:#fff;padding:10px 8px;font:600 .95em system-ui,Arial;color:#0f3d5e;cursor:pointer}#edR small{color:#8a99a6;font-weight:500}
 </style>
 </head>
@@ -467,8 +467,8 @@ async function editarPed(p) {
   };
   const { o, cerrar } = abrirOv('Editar pedido #' + p.numero,
     `<p class="nota" style="margin:0 0 8px">${esc(p.negocio || p.cliente)} · Cambie cantidades, quite o agregue productos. Lo que ya estaba mantiene su precio.</p>
+    <div class="edA"><input id="edB" placeholder="➕ Agregar producto…" autocomplete="off"><div id="edR"></div></div>
     <div id="edL"></div>
-    <div class="edA"><input id="edB" placeholder="🔎 Agregar producto: nombre o código" autocomplete="off"><div id="edR"></div></div>
     <div class="cqt"><span>Total</span><b id="edT"></b></div>`,
     '<button class="no" id="edX">Cancelar</button><button class="si" id="edG">Guardar cambios</button>');
   const L = o.querySelector('#edL'), B = o.querySelector('#edB'), R = o.querySelector('#edR');
@@ -486,10 +486,11 @@ async function editarPed(p) {
     else if (d.x !== undefined) { its.splice(+d.x, 1); pint(); } });
   L.addEventListener('change', e => { const k = e.target.dataset.q; if (k === undefined) return; its[+k].q = Math.max(0, parseInt(e.target.value, 10) || 0); pint(); });
   B.addEventListener('input', () => { const t = qa(B.value).trim(); if (t.length < 2) { R.innerHTML = ''; return; }
-    const r = PRODUCTOS.filter(x => qa(x.n + ' ' + x.c).includes(t) && !its.some(i => i.c == x.c)).slice(0, 8);
+    const pal = t.split(/[^a-z0-9]+/).filter(Boolean), tk = x => qa(x.n + ' ' + x.c + ' ' + (x.d || '')).split(/[^a-z0-9]+/).filter(Boolean);
+    const r = PRODUCTOS.filter(x => { const ts = tk(x); return pal.every(w => ts.some(y => /^\d+$/.test(w) ? y === w : y.startsWith(w))) && !its.some(i => i.c == x.c); }).slice(0, 8);
     R.innerHTML = r.map(x => `<button data-ad="${esc(x.c)}">${esc(x.n)} <small>${esc(x.c)}</small></button>`).join('') || '<div class="nota">No se encontró</div>'; });
   R.addEventListener('click', e => { const b = e.target.closest('[data-ad]'); if (!b) return; const x = PX[b.dataset.ad]; if (!x) return;
-    its.push({ c: x.c, n: x.n, q: 1, nivel: '', precio: 0, nuevo: true }); B.value = ''; R.innerHTML = ''; pint(); L.lastElementChild && L.lastElementChild.scrollIntoView({ block: 'nearest' }); });
+    its.push({ c: x.c, n: x.n, q: 1, nivel: '', precio: 0, nuevo: true }); B.value = ''; R.innerHTML = ''; pint(); L.lastElementChild && L.lastElementChild.scrollIntoView({ block: 'nearest' }); toast(x.n + ' agregado ✓ (abajo de la lista)'); });
   o.querySelector('#edX').onclick = cerrar;
   o.querySelector('#edG').onclick = async () => {
     const quedan = its.filter(it => it.q > 0);
