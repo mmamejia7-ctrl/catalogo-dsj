@@ -76,9 +76,9 @@ label.f{margin:10px 0}
 header,#ped .ph{background:linear-gradient(115deg,#0b3150 0%,#0f3d5e 35%,#17577f 70%,#2a7aa8 100%)!important;border-bottom-color:#1fa3ff!important}
 .ph .cst1{flex:none;width:118px;display:flex;flex-direction:column;gap:3px}.cst1 span{font-size:.7em;font-weight:800;color:#9a5b00}
 .cst1 input{width:100%;border:2px solid #f0b44c;background:#fff6e0;color:#7a4300;border-radius:10px;padding:8px 9px;font:inherit;font-weight:800;box-sizing:border-box;text-align:right}
-.esc.conpc .eh,.esc.conpc .er{grid-template-columns:44px 1fr 1fr 70px}
-input.pc{width:100%;box-sizing:border-box;text-align:center;font-weight:700;background:#f3faf5!important;border:1px solid #9fd3b2!important;color:#14532d}input.pc.neg{color:#c0392b}
-.cpc{display:grid!important;grid-template-columns:1fr 70px;gap:6px;font-size:1em!important;color:inherit!important;font-weight:400!important}
+.esc.conpc .eh,.esc.conpc .er{grid-template-columns:44px 1fr 1fr 82px}
+input.pc{width:100%;box-sizing:border-box;text-align:center;padding-left:2px!important;padding-right:2px!important;font-weight:700;background:#f3faf5!important;border:1px solid #9fd3b2!important;color:#14532d}input.pc.neg{color:#c0392b}
+.cpc{display:grid!important;grid-template-columns:1fr 82px;gap:6px;font-size:1em!important;color:inherit!important;font-weight:400!important}
 </style>
 </head>
 <body>
@@ -183,9 +183,10 @@ function tarjetaEsp(p) {
 /* ===== Costo y % de utilidad (solo en este editor; el servidor no se lo manda a vendedores ni clientes)
    % = ganancia sobre el costo, igual que en su Excel. Escriba el % y le pone el precio, o escriba el precio y le sale el %. */
 const dos = x => { const n = n2(x); return n === '' || Number.isNaN(n) ? v(x) : n.toFixed(2); };   /* 85 → 85.00 (solo se ve así) */
-const pcDe = (precio, costo) => { const p = n2(precio), c = n2(costo); return p > 0 && c > 0 ? String(Math.round((p - c) / c * 1000) / 10) : ''; };
+const pcDe = (precio, costo) => { const p = n2(precio), c = n2(costo); return p > 0 && c > 0 ? (Math.round((p - c) / c * 1000) / 10) + '%' : ''; };
+const sinPc = x => String(x || '').replace(/%/g, '').trim();
 const pcBox = (k, r) => `<input class="pc" data-pk="${k}" value="${pcDe(r[k], r.costo)}" inputmode="decimal" placeholder="%" aria-label="% utilidad ${k}">`;
-function pintarPc(card, menos) { const r = fila(card.dataset.c); card.querySelectorAll('[data-pk]').forEach(x => { if (x !== menos) { x.value = pcDe(r[x.dataset.pk], r.costo); x.classList.toggle('neg', n2(x.value) < 0); } }); }
+function pintarPc(card, menos) { const r = fila(card.dataset.c); card.querySelectorAll('[data-pk]').forEach(x => { if (x !== menos) { x.value = pcDe(r[x.dataset.pk], r.costo); x.classList.toggle('neg', n2(sinPc(x.value)) < 0); } }); }
 function tarjeta(p) {
   if (lista) return tarjetaEsp(p);
   const c = p.c.toUpperCase(), r = filaDe(c), er = errores(r);
@@ -241,11 +242,11 @@ $('#lista').addEventListener('input', e => { const i = e.target; if (!i.dataset.
   let val = i.value; if (k == 'grupo') val = val.toUpperCase(); if (['unidad', 'unidad_detalle', 'unidad_mayoreo'].includes(k)) val = val.toLowerCase();
   fila(card.dataset.c)[k] = val.trim(); refrescar(card); if (!lista) pintarPc(card); });
 // al salir del cuadro de costo se ve con 2 decimales
-$('#lista').addEventListener('focusout', e => { const i = e.target; if (i.dataset && i.dataset.k == 'costo') i.value = dos(i.value); });
+$('#lista').addEventListener('focusout', e => { const i = e.target; if (!i.dataset) return; if (i.dataset.k == 'costo') i.value = dos(i.value); if (i.dataset.pk && sinPc(i.value) !== '') i.value = sinPc(i.value) + '%'; });
 // escribir el % → calcula el precio con el costo
-$('#lista').addEventListener('input', e => { const i = e.target; if (!i.dataset.pk) return; const card = i.closest('.p'), r = fila(card.dataset.c), co = n2(r.costo), q = n2(i.value);
+$('#lista').addEventListener('input', e => { const i = e.target; if (!i.dataset.pk) return; const card = i.closest('.p'), r = fila(card.dataset.c), co = n2(r.costo), q = n2(sinPc(i.value));
   if (!(co > 0)) { i.value = ''; return toast('Primero escriba el costo arriba'); }
-  if (i.value.trim() === '' || Number.isNaN(q)) return;
+  if (sinPc(i.value) === '' || Number.isNaN(q)) return;
   const pr = String(Math.round(co * (1 + q / 100) * 100) / 100); r[i.dataset.pk] = pr;
   const box = card.querySelector(`[data-k="${i.dataset.pk}"]`); if (box) box.value = pr;
   i.classList.toggle('neg', q < 0); refrescar(card); pintarPc(card, i); });
