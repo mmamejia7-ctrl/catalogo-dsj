@@ -118,7 +118,7 @@ function pedidoHTML(p, formato, op) {
   if (op.entrega) {   /* 🧾 NOTA DE ENTREGA para el cliente: logo, dirección y total (no es factura) */
     const nota = String(p.nota || '').replace(/\s*·?\s*Editado por la oficina[^·]*/g, '').trim();
     p = Object.assign({}, p, { nota });
-    cab = `<div class="ph ent"><div class="pl"><img src="logo.jpg" alt="DSJ"><div><div class="pt">DISTRIBUIDORA SAN JORGE</div><div class="pa">Carretera CA-13, Barrio Buenos Aires · La Ceiba, Atlántida<br>RTN 01019014677016 · Tel. 9416-7732</div></div></div><div class="ps">NOTA DE ENTREGA<br># ${esc(p.numero)}<small>Entregado: ${esc(p.liquidado_en || fechaTxt(p))}</small></div></div>
+    cab = `<div class="ph ent"><div class="pl"><img src="logo.jpg" alt="DSJ"><div><div class="pt">DISTRIBUIDORA SAN JORGE</div><div class="pa">Carretera CA-13, Barrio Buenos Aires · La Ceiba, Atlántida<br>RTN 01019014677016 · Tel. 9416-7732</div></div></div><div class="ps fe"><span>Fecha de entrega</span><b>${esc(p.liquidado_en || fechaTxt(p))}</b></div></div>
    <div class="pm"><div class="pmt">DATOS DEL CLIENTE</div><div><b>Cliente:</b> ${esc(p.cliente || '—')}</div>${p.negocio ? `<div><b>Negocio:</b> ${esc(p.negocio)}</div>` : ''}${p.telefono ? `<div><b>Tel:</b> ${esc(p.telefono)}</div>` : ''}<div><b>Fecha del pedido:</b> ${fechaTxt(p)}</div><div><b>Vendedor:</b> ${esc(/^(marcos|oficina)/i.test(String(p.vendedor || '').trim()) ? 'Marcos Mejía' : (p.vendedor || '—'))}</div></div>`;
   }
   if (op.entrega) {   /* desglose: los precios ya traen el 15% de ISV incluido */
