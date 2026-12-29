@@ -271,7 +271,7 @@ function verNota(p) {
     <div class="exh" style="margin-top:14px"><b>Forma de pago</b></div><div class="exb fp"><button type="button" data-fp="CONTADO">Contado</button><button type="button" data-fp="CRÉDITO">Crédito</button></div>
     <label class="fpv2" id="nVw" hidden><span>Vence</span><input type="date" id="nVe"></label>
     <div class="exv">Vista previa</div><div class="nprev carta" id="nPrev"></div>`,
-    '<button class="no">Cancelar</button><button class="si">🖨 Imprimir / PDF</button>');
+    '<button class="no">Cancelar</button><button class="ng" id="nT">🧾 Ticket 3"</button><button class="si full">🖨 Carta / PDF</button>');
   let forma = p.entrega == 'dejado' ? 'CRÉDITO' : 'CONTADO';
   const dmy = iso => iso ? iso.split('-').reverse().join('/') : '';
   o.querySelector('#nVe').value = p.paga_el || new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
@@ -283,6 +283,7 @@ function verNota(p) {
     o.querySelectorAll('[data-ex]').forEach(x => { x.checked = E; if (E) ex.add(x.dataset.ex); else ex.delete(x.dataset.ex); }); ver(); });
   o.querySelector('.no').onclick = cerrar;
   o.querySelector('.si').onclick = () => { const h = html(); cerrar(); imprimir(h, 'carta'); };
+  o.querySelector('#nT').onclick = () => { const h = pedidoHTML(p, 'ticket', { entrega: true, isv: isv(), exento: ex, forma, vence: forma == 'CRÉDITO' ? dmy(o.querySelector('#nVe').value) : '' }); cerrar(); imprimir(h, 'ticket'); };
   ver();
 }
 function liquidar(p) {

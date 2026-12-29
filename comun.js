@@ -125,6 +125,21 @@ function pedidoHTML(p, formato, op) {
   if (op.entrega) {   /* desglose: los precios ya traen el 15% de ISV incluido */
     const r2 = x => Math.round(x * 100) / 100, exS = r2(p.items.reduce((a, i) => a + (esEx(i.c) ? (+i.sub || 0) : 0), 0)), grS = r2(p.total - exS);
     const grav = r2(grS / 1.15), isv = r2(grS - grav), sub = r2(exS + grav), cajas = fz.reduce((a, x) => a + x.n, 0);
+    const usr = /^(marcos|oficina)/i.test(String(p.vendedor || '').trim()) ? 'Marcos Mejía' : (p.vendedor || '—'), imp = new Date().toLocaleString('es-HN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const fEnt = String(p.liquidado_en || fechaTxt(p)).split(' ')[0], vNom = usr;
+    if (t) {   /* 🧾 la misma nota en ticket de 3" */
+      const fila = (a, b, c) => `<div class="tr${c ? ' ' + c : ''}"><span>${a}</span><span>${b}</span></div>`, L = x => fmt(x);
+      return `<div class="doc nt3"><div class="ph"><img class="lg" src="logo.jpg" alt=""><div class="pt">DISTRIBUIDORA SAN JORGE</div><div>Carretera CA-13, Barrio Buenos Aires</div><div>La Ceiba, Atlántida</div><div>RTN 01019014677016 · Tel. 9416-7732</div></div>
+        <div class="hr"></div>${fila('Fecha:', esc(fEnt))}${fila('Vence:', esc(op.vence || fEnt))}${fila('Forma de pago:', esc(op.forma || 'CONTADO'))}${fila('Vendedor:', esc(vNom))}
+        <div class="hr"></div><div><b>Cliente:</b> ${esc(p.cliente || '—')}</div>${p.negocio ? `<div><b>Negocio:</b> ${esc(p.negocio)}</div>` : ''}${p.telefono ? `<div><b>Tel:</b> ${esc(p.telefono)}</div>` : ''}
+        <div class="hr"></div>${p.items.map(it => `<div class="tl"><b>${esc(it.n)}</b>${fila(esc(it.q) + ' x ' + (it.precio ? L(it.precio) : '—'), (it.sub ? L(it.sub) : '—') + (op.isv ? ' ' + (esEx(it.c) ? 'E' : 'G') : ''))}</div>`).join('')}
+        <div class="hr"></div>${op.isv ? fila('Sub total', L(sub)) + fila('Importe exento', L(exS)) + fila('Importe gravado 15%', L(grav)) + fila('15% ISV', L(isv)) : fila('Sub total', L(p.total))}
+        <div class="tt"><span>TOTAL A PAGAR</span><span>${L(p.total)}</span></div>${fila('Cantidad de ítems:', p.items.length)}
+        <div class="vl">${enLetras(p.total)}</div>${op.isv ? '<div class="gel">G = Producto gravado · E = Producto exento</div>' : ''}${p.nota ? `<div><b>Comentario:</b> ${esc(p.nota)}</div>` : ''}
+        <div class="fi">Recibí conforme: ____________________</div><div class="fi2">Fecha de recibido: _________________</div>
+        <div class="hr"></div><div class="pol"><b>NO SE ACEPTAN DEVOLUCIONES</b><div>SE CARGARÁN L 500.00 POR CADA CHEQUE DEVUELTO</div><div>SI PAGA CON CHEQUE POSFECHADO, MÁXIMO 10 DÍAS</div></div>
+        <div class="usr">Usuario: ${esc(usr)}<br>Impreso: ${imp}</div><div class="cut">- - - - - - - - - - - - - - - -</div></div>`;
+    }
     const pieE = `<div class="pf ent"><div class="pe"><div class="pc"><b>Cantidad de ítems:</b> ${p.items.length}${cajas ? ` &nbsp; <b>Fardos/cajas:</b> ${Math.round(cajas * 10) / 10}` : ''}</div>
       ${p.nota ? `<div class="nt"><b>Comentario:</b> ${esc(p.nota)}</div>` : ''}
       ${op.isv ? '<div class="gel">G = gravado 15% · E = exento</div>' : ''}

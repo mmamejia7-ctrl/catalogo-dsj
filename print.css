@@ -17,6 +17,9 @@
  .ticket .tl{margin:3px 0}.ticket .tr{display:flex;justify-content:space-between;font-size:10.5px}
  .ticket .tt{display:flex;justify-content:space-between;font-weight:900;font-size:15px;margin:2px 0}
  .ticket .fi{margin-top:14px}.ticket .cut{text-align:center;margin-top:6px}
+ .ticket .nt3 .lg{width:20mm;display:block;margin:0 auto 2px}.ticket .nt3 .ph div{font-size:10.5px}.ticket .nt3 .ph .pt{font-size:14px}
+ .ticket .nt3 .vl{font-size:10px;margin-top:4px}.ticket .nt3 .gel{font-size:9.5px;margin-top:2px}.ticket .nt3 .fi2{margin-top:10px}
+ .ticket .nt3 .pol{text-align:center;font-size:9.5px}.ticket .nt3 .pol b{font-size:11px}.ticket .nt3 .usr{font-size:9.5px;margin-top:4px}
  .ticket table{width:100%;border-collapse:collapse;font-size:11px}.ticket td{padding:2px 0;vertical-align:top}
  /* ----- carta ----- */
  .carta{font-size:12px}
