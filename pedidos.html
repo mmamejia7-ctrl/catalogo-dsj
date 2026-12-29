@@ -268,6 +268,7 @@ function verNota(p) {
     <div id="nEx" hidden><div class="exh">Marque los productos <b>exentos (E)</b>. Los demás salen como <b>gravados (G)</b>.</div>
       <div class="exb"><button type="button" data-todo="G">Todos gravados (G)</button><button type="button" data-todo="E">Todos exentos (E)</button></div>
       ${p.items.map((i, k) => `<label class="exr"><input type="checkbox" data-ex="${esc(String(i.c).toUpperCase())}"${ex.has(String(i.c).toUpperCase()) ? ' checked' : ''}><span>${esc(i.n)}</span><b class="exl">G</b></label>`).join('')}</div>
+    <label class="fpv2" style="margin-top:12px"><span>RTN del cliente</span><input id="nRtn" inputmode="numeric" maxlength="20" placeholder="Opcional (si lo pide)"></label>
     <div class="exh" style="margin-top:14px"><b>Forma de pago</b></div><div class="exb fp"><button type="button" data-fp="CONTADO">Contado</button><button type="button" data-fp="CRÉDITO">Crédito</button></div>
     <label class="fpv2" id="nVw" hidden><span>Vence</span><input type="date" id="nVe"></label>
     <div class="exv">Vista previa</div><div class="nprev carta" id="nPrev"></div>`,
@@ -275,15 +276,20 @@ function verNota(p) {
   let forma = p.entrega == 'dejado' ? 'CRÉDITO' : 'CONTADO';
   const dmy = iso => iso ? iso.split('-').reverse().join('/') : '';
   o.querySelector('#nVe').value = p.paga_el || new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
-  const isv = () => o.querySelector('#nIsv').checked, html = () => pedidoHTML(p, 'carta', { entrega: true, isv: isv(), exento: ex, forma, vence: forma == 'CRÉDITO' ? dmy(o.querySelector('#nVe').value) : '' });
+  /* el RTN se recuerda para ese cliente en esta computadora/celular */
+  const tD = String(p.telefono || '').replace(/\D/g, ''), kR = 'rtn_' + (tD || String(p.cliente || '').trim().toLowerCase()), rtn = () => o.querySelector('#nRtn').value.replace(/[^\d-]/g, '').trim();
+  o.querySelector('#nRtn').value = LS.get(kR, '') || '';
+  const opc = () => ({ entrega: true, isv: isv(), exento: ex, forma, vence: forma == 'CRÉDITO' ? dmy(o.querySelector('#nVe').value) : '', rtn: rtn() });
+  const isv = () => o.querySelector('#nIsv').checked, html = () => pedidoHTML(p, 'carta', opc());
   const ver = () => { o.querySelectorAll('[data-fp]').forEach(b => b.classList.toggle('on', b.dataset.fp == forma)); o.querySelector('#nVw').hidden = forma != 'CRÉDITO'; o.querySelector('#nEx').hidden = !isv(); o.querySelectorAll('[data-ex]').forEach(x => { x.parentNode.querySelector('.exl').textContent = x.checked ? 'E' : 'G'; x.parentNode.classList.toggle('on', x.checked); }); o.querySelector('#nPrev').innerHTML = html(); };
   o.addEventListener('change', e => { const x = e.target.closest('[data-ex]'); if (x) { if (x.checked) ex.add(x.dataset.ex); else ex.delete(x.dataset.ex); } ver(); });
   o.addEventListener('click', e => { const f = e.target.closest('[data-fp]'); if (f) { forma = f.dataset.fp; ver(); } });
   o.addEventListener('click', e => { const t = e.target.closest('[data-todo]'); if (!t) return; const E = t.dataset.todo == 'E';
     o.querySelectorAll('[data-ex]').forEach(x => { x.checked = E; if (E) ex.add(x.dataset.ex); else ex.delete(x.dataset.ex); }); ver(); });
   o.querySelector('.no').onclick = cerrar;
-  o.querySelector('.si').onclick = () => { const h = html(); cerrar(); imprimir(h, 'carta'); };
-  o.querySelector('#nT').onclick = () => { const h = pedidoHTML(p, 'ticket', { entrega: true, isv: isv(), exento: ex, forma, vence: forma == 'CRÉDITO' ? dmy(o.querySelector('#nVe').value) : '' }); cerrar(); imprimir(h, 'ticket'); };
+  o.querySelector('.si').onclick = () => { LS.set(kR, rtn()); const h = html(); cerrar(); imprimir(h, 'carta'); };
+  o.querySelector('#nRtn').addEventListener('input', ver);
+  o.querySelector('#nT').onclick = () => { LS.set(kR, rtn()); const h = pedidoHTML(p, 'ticket', opc()); cerrar(); imprimir(h, 'ticket'); };
   ver();
 }
 function liquidar(p) {
