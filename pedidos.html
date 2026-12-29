@@ -263,8 +263,9 @@ function ofrecerNota(p) {
 }
 /* Visor antes de imprimir: se ve la nota, se marca si lleva ISV y cuáles productos son exentos (E). Lo demás es gravado (G). */
 function verNota(p) {
-  const ex = new Set([...(window._EXENTO || [])].filter(c => p.items.some(i => String(i.c).toUpperCase() == c)));
-  const { o, cerrar } = abrirOv('🧾 Nota de entrega #' + p.numero, `<label class="isvq"><input type="checkbox" id="nIsv"><span><b>Lleva ISV 15%</b><small>Márquelo para que salga el desglose. El total no cambia.</small></span></label>
+  /* por defecto: todo gravado (G) menos la harina Duncan Hines (DH-…), que es exenta (E) */
+  const ex = new Set(p.items.map(i => String(i.c).toUpperCase()).filter(c => /^DH-/.test(c) || (window._EXENTO || new Set()).has(c)));
+  const { o, cerrar } = abrirOv('🧾 Nota de entrega #' + p.numero, `<label class="isvq"><input type="checkbox" id="nIsv" checked><span><b>Lleva ISV 15%</b><small>Márquelo para que salga el desglose. El total no cambia.</small></span></label>
     <div id="nEx" hidden><div class="exh">Marque los productos <b>exentos (E)</b>. Los demás salen como <b>gravados (G)</b>.</div>
       <div class="exb"><button type="button" data-todo="G">Todos gravados (G)</button><button type="button" data-todo="E">Todos exentos (E)</button></div>
       ${p.items.map((i, k) => `<label class="exr"><input type="checkbox" data-ex="${esc(String(i.c).toUpperCase())}"${ex.has(String(i.c).toUpperCase()) ? ' checked' : ''}><span>${esc(i.n)}</span><b class="exl">G</b></label>`).join('')}</div>
