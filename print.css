@@ -47,3 +47,20 @@
 .carta .pf.ent .frm i{display:block;border-top:1px solid #000;margin-bottom:3px}.carta .pf.ent .frm img{max-height:50px;display:block;margin:0 auto -6px}
 .carta .dz{width:100%;border-collapse:collapse;font-size:13px;align-self:start}.carta .dz td{padding:4px 2px;border-bottom:1px solid #ddd}.carta .dz td:nth-child(2){width:24px}.carta .dz td:last-child{text-align:right}
 .carta .dz tr.tp td{font-size:16px;font-weight:900;border-top:2px solid #000;border-bottom:0;padding-top:7px}
+
+/* ===== Nota de entrega con diseño tipo factura ===== */
+.carta .doc.ent{font-size:12px}
+.carta .doc.ent .ph{border-bottom:0;border-top:6px solid #1d3d7a;padding-top:10px}
+.carta .doc.ent .ps{border:2px solid #1d3d7a;border-radius:6px;padding:8px 14px;text-align:center;color:#1d3d7a}
+.carta .doc.ent .pm{border:1px solid #1d3d7a;border-radius:6px;padding:8px 10px;margin:12px 0}
+.carta .doc.ent .pmt{grid-column:1/-1;background:#1d3d7a;color:#fff;font-weight:800;font-size:11px;margin:-8px -10px 4px;padding:4px 10px;border-radius:5px 5px 0 0}
+.carta .doc.ent table:not(.dz){border:1px solid #1d3d7a}
+.carta .doc.ent th{background:#1d3d7a;color:#fff;border-bottom:0}
+.carta .doc.ent table:not(.dz) tbody td{border:1px solid #c9d3e3;padding:5px 6px}
+.carta .doc.ent table:not(.dz) tbody tr:nth-child(even) td{background:#f4f7fb}
+.carta .doc.ent .dz{border:1px solid #1d3d7a;border-radius:6px;border-collapse:separate;border-spacing:0;overflow:hidden}
+.carta .doc.ent .dz td{padding:5px 8px}
+.carta .doc.ent .dz tr.tp td{background:#1d3d7a;color:#fff;border-top:0}
+.carta .doc.ent .pol{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:14px;font-size:11px;border-top:1px solid #1d3d7a;padding-top:6px}
+.carta .doc.ent .pol .rj{color:#c0262d;font-size:13px}.carta .doc.ent .pol .rj2{color:#c0262d;font-size:10px}
+.carta .doc.ent .usr{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;border-top:1px solid #999;padding-top:4px}

@@ -127,6 +127,7 @@ header,#ped .ph{background:linear-gradient(115deg,#0b3150 0%,#0f3d5e 35%,#17577f
 .eds{grid-area:s;font-weight:800;color:#0f3d5e;text-align:right}.edx{position:absolute;top:8px;right:0;border:0;background:none;font-size:1.15em;cursor:pointer}
 .edA{margin:4px 0 8px;position:sticky;top:-1px;z-index:2;background:#fff;padding:6px 0}#edR{max-height:45vh;overflow:auto;box-shadow:0 6px 14px rgba(0,0,0,.08);border-radius:10px}.ov .edA input{width:100%;font:500 1em system-ui,Arial;text-align:left;border:1px solid #c6d1dc;border-radius:10px;padding:11px 12px}
 #edR button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef2f6;background:#fff;padding:10px 8px;font:600 .95em system-ui,Arial;color:#0f3d5e;cursor:pointer}#edR small{color:#8a99a6;font-weight:500}
+.ov .isvq input{width:24px!important;height:24px!important;padding:0!important;margin:2px 0 0!important}.isvq{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:12px;background:#f2f5f8;cursor:pointer}.isvq input{width:24px;height:24px;flex:none;margin-top:2px}.isvq small{display:block;color:#6b7c8c;font-size:.85em;margin-top:3px}
 </style>
 </head>
 <body>
@@ -257,7 +258,14 @@ function firmarAqui(p, luego) {
 function ofrecerNota(p) {
   const { o, cerrar } = abrirOv('🧾 Pedido entregado', `<div class="msg">El pedido <b>#${esc(p.numero)}</b> de <b>${esc(p.negocio || p.cliente)}</b> quedó <b>entregado y cerrado</b>.<br><br>¿Quiere ver la nota de entrega para imprimirla o mandarla en PDF?</div>`,
     '<button class="no">Ahora no</button><button class="si">🧾 Ver nota de entrega</button>');
-  o.querySelector('.no').onclick = cerrar; o.querySelector('.si').onclick = () => { cerrar(); imprimir(pedidoHTML(p, 'carta', { entrega: true }), 'carta'); };
+  o.querySelector('.no').onclick = cerrar; o.querySelector('.si').onclick = () => { cerrar(); verNota(p); };
+}
+/* Antes de imprimir: marcar con un clic si lleva ISV (sale el desglose Sub total / Gravado 15% / ISV 15%) */
+function verNota(p) {
+  const { o, cerrar } = abrirOv('🧾 Nota de entrega #' + p.numero, `<label class="isvq"><input type="checkbox" id="nIsv"><span><b>Lleva ISV 15%</b><small>Márquelo para que salga el desglose: Sub total, Importe gravado 15% y 15% ISV. El total no cambia.</small></span></label>`,
+    '<button class="no">Cancelar</button><button class="si">🖨 Imprimir / PDF</button>');
+  o.querySelector('.no').onclick = cerrar;
+  o.querySelector('.si').onclick = () => { const isv = o.querySelector('#nIsv').checked; cerrar(); imprimir(pedidoHTML(p, 'carta', { entrega: true, isv }), 'carta'); };
 }
 function liquidar(p) {
   if (!p) return; let forma = 'Efectivo';
@@ -304,7 +312,7 @@ $('#lista').addEventListener('click', e => {
   if (n.fa) return firmarAqui(pedidos.find(p => p.numero == n.fa));
   if (n.pt) return imprimir(pedidoHTML(pedidos.find(p => p.numero == n.pt), 'ticket'), 'ticket');
   if (n.pc) return imprimir(pedidoHTML(pedidos.find(p => p.numero == n.pc), 'carta'), 'carta');
-  if (n.ne) return imprimir(pedidoHTML(pedidos.find(p => p.numero == n.ne), 'carta', { entrega: true }), 'carta');
+  if (n.ne) return verNota(pedidos.find(p => p.numero == n.ne));
   const h = e.target.closest('.h'); if (h) verUno(h.parentNode, !h.parentNode.classList.contains('open'));
 });
 $('#todos').onchange = e => { marcados = new Set(e.target.checked ? pedidos.map(p => p.numero) : []); pintar(); };
