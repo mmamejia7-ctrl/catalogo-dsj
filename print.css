@@ -34,3 +34,9 @@
 .carta .pr{display:flex;gap:8px;align-items:center}.carta .pr img{width:34px;height:34px;object-fit:contain;flex:none;border:1px solid #ddd;border-radius:4px}
 .fz{margin:4px 0 6px}.fz div{display:flex;justify-content:space-between;font-weight:700}.ticket .fz div{font-size:12px}.carta .fz{display:inline-block;min-width:260px;text-align:left;border:1px solid #000;padding:4px 8px;margin:8px 0}
 .fs{margin-top:10px;text-align:center}.fs img{max-width:60mm;max-height:22mm;display:block;margin:0 auto;border-bottom:1px solid #000}.fs div{font-size:10px;margin-top:2px}.carta .fs{text-align:left}.carta .fs img{margin:0;max-width:70mm}
+
+/* Nota de entrega */
+.carta .ph.ent{align-items:center}.carta .ent .pl{display:flex;gap:12px;align-items:center}.carta .ent .pl img{width:86px;height:auto}
+.carta .ent .pa{font-size:12px;line-height:1.35;margin-top:2px}.carta .ent .ps{text-align:right;font-size:17px;line-height:1.25}.carta .ent .ps small{display:block;font-size:11px;font-weight:600;margin-top:3px}
+.carta .doc.ent th.c,.carta .doc.ent td.c{display:none}
+.carta .doc.ent th.r{text-align:right}.carta .doc.ent th{padding-left:6px;padding-right:6px}

@@ -91,7 +91,8 @@ function imprimir(html, formato) {
   setTimeout(() => window.print(), 150);
 }
 function fechaTxt(p) { return (p.dia || hoyISO()).split('-').reverse().join('/') + (p.hora ? ' ' + p.hora : ''); }
-function pedidoHTML(p, formato) {
+function pedidoHTML(p, formato, op) {
+  op = op || {};
   const t = formato == 'ticket';
   const filas = p.items.map(it => t
     ? `<div class="tl"><b>${esc(it.q)} ${esc(plural(it.u || uVenta(it.c, p.tipo), it.q))} · ${esc(it.n)}</b><div class="tr"><span>${esc(it.c)}${it.nivel ? ' · ' + esc(it.nivel) : ''} · ${it.precio ? fmt(it.precio) + ((it.u || uVenta(it.c, p.tipo)) ? '/' + esc(it.u || uVenta(it.c, p.tipo)) : '') : '—'}</span><span>${it.sub ? fmt(it.sub) : '—'}</span></div></div>`
@@ -99,11 +100,17 @@ function pedidoHTML(p, formato) {
   const unid = p.items.reduce((s, i) => s + i.q, 0);
   const fz = p.fardos || fardosDe(p.items);
   const fzH = fz.length ? `<div class="fz">${fz.map(x => `<div><span>Total ${esc(x.u || 'fardos')} ${esc(grupoNom(x.g))}</span><b>${(Math.round(x.n * 10) / 10)}</b></div>`).join('')}</div>` : '';
-  const cab = `<div class="ph"><div class="pt">DISTRIBUIDORA SAN JORGE</div><div class="ps">PEDIDO${p.numero ? ' # ' + esc(p.numero) : ' (sin guardar)'}</div></div>
+  let cab = `<div class="ph"><div class="pt">DISTRIBUIDORA SAN JORGE</div><div class="ps">PEDIDO${p.numero ? ' # ' + esc(p.numero) : ' (sin guardar)'}</div></div>
    <div class="pm"><div><b>Fecha:</b> ${fechaTxt(p)}</div><div><b>Vendedor:</b> ${esc(p.vendedor || '—')}</div><div><b>Cliente:</b> ${esc(p.cliente || '—')}</div>${p.negocio ? `<div><b>Negocio:</b> ${esc(p.negocio)}</div>` : ''}${p.telefono ? `<div><b>Tel:</b> ${esc(p.telefono)}</div>` : ''}<div><b>Precio:</b> ${esc(p.tipo || '')}</div></div>`;
+  if (op.entrega) {   /* 🧾 NOTA DE ENTREGA para el cliente: logo, dirección y total (no es factura) */
+    const nota = String(p.nota || '').replace(/\s*·?\s*Editado por la oficina[^·]*/g, '').trim();
+    p = Object.assign({}, p, { nota });
+    cab = `<div class="ph ent"><div class="pl"><img src="logo.jpg" alt="DSJ"><div><div class="pt">DISTRIBUIDORA SAN JORGE</div><div class="pa">Bo. Mejía, Calle Principal · La Ceiba, Atlántida<br>Tel. 9416-7732</div></div></div><div class="ps">NOTA DE ENTREGA<br># ${esc(p.numero)}<small>Entregado: ${esc(p.liquidado_en || fechaTxt(p))}</small></div></div>
+   <div class="pm"><div><b>Cliente:</b> ${esc(p.cliente || '—')}</div>${p.negocio ? `<div><b>Negocio:</b> ${esc(p.negocio)}</div>` : ''}${p.telefono ? `<div><b>Tel:</b> ${esc(p.telefono)}</div>` : ''}<div><b>Fecha del pedido:</b> ${fechaTxt(p)}</div><div><b>Vendedor:</b> ${esc(p.vendedor || '—')}</div></div>`;
+  }
   const pie = `<div class="pf">${fzH}<div class="tt"><span>TOTAL</span><span>${fmt(p.total)}</span></div><div>${p.items.length} productos · ${unid} unidades</div>${p.nota ? `<div class="nt"><b>Nota:</b> ${esc(p.nota)}</div>` : ''}${firmaOK(p.firma) ? `<div class="fs"><img src="${p.firma}" alt="Firma"><div>Firma del cliente${p.cliente ? ': ' + esc(p.cliente) : ''}</div></div>` : '<div class="fi">Recibido: ______________________</div>'}</div>`;
   return t ? `<div class="doc">${cab}<div class="hr"></div>${filas}<div class="hr"></div>${pie}<div class="cut">- - - - - - - - - - - - - - - -</div></div>`
-           : `<div class="doc">${cab}<table><thead><tr><th class="r">Cant.</th><th>Producto</th><th class="c">Nivel</th><th class="r">Precio</th><th class="r">Subtotal</th></tr></thead><tbody>${filas}</tbody></table>${pie}</div>`;
+           : `<div class="doc${op.entrega ? ' ent' : ''}">${cab}<table><thead><tr><th class="r">Cant.</th><th>Producto</th><th class="c">Nivel</th><th class="r">Precio</th><th class="r">Subtotal</th></tr></thead><tbody>${filas}</tbody></table>${pie}</div>`;
 }
 
 // ---------------- VENTANAS PROPIAS (sin alert/confirm/prompt) ----------------

@@ -357,7 +357,7 @@ function pintarInicio(precios) {
   AGO = ago.map(x => String(x.codigo).trim().toUpperCase());
   const n = sol.length + fir.length;
   $('#alertas').innerHTML = h || '<div class="vacio">✅ Todo al día. No hay nada pendiente.</div>';
-  const grp = [['pend', '<i class="luz"></i>', 'Abiertos', 'sin liquidar', P90.filter(x => !x.entrega)], ['dejado', '📦', 'Al crédito', 'al crédito', COBRAR], ['pagado', '✅', 'Cerrados', 'pagados', P90.filter(x => x.entrega == 'pagado')], ['no_recibio', '↩', 'No recibidos', 'regresaron', P90.filter(x => x.entrega == 'no_recibio')]];
+  const grp = [['pend', '<i class="luz"></i>', 'Abiertos', 'sin liquidar', P90.filter(x => !x.entrega)], ['dejado', '📦', 'Al crédito', 'al crédito', COBRAR], ['pagado', '✅', 'Cerrados', 'pagados y entregados', P90.filter(x => x.entrega == 'pagado' || x.entrega == 'entregado')], ['no_recibio', '↩', 'No recibidos', 'regresaron', P90.filter(x => x.entrega == 'no_recibio')]];
   $('#estP').innerHTML = grp.map(([k, ic, t, sub, l]) => `<button class="ep ${k}" data-est="${k}"><span class="ei">${ic}</span><b>${l.length}</b><span class="et">${t}</span><small>${sub}${l.length ? ' · ' + fmt(l.reduce((s, p) => s + p.total, 0)) : ''}</small></button>`).join('');
   $('#alN').textContent = (sol.length + fir.length + (sinV.length ? 1 : 0) + (ago.length ? 1 : 0)) ? '' : '';
   $('#bdIni').textContent = n; $('#bdIni').classList.toggle('hide', !n);
