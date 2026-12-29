@@ -296,7 +296,10 @@ function abrirFrame(pag, listo) {
     el.addEventListener('load', () => {
       const d = el.contentDocument; if (!d) return;
       const st = d.createElement('style');
-      st.textContent = pag == CAT ? '' : 'header{display:none!important}.tabs{display:none!important}#alCat,#salir{display:none!important}main{padding-top:12px!important}';
+      st.textContent = pag == CAT ? '' : pag == 'precios.html'
+        /* en Precios se deja visible solo el buscador, pegado arriba */
+        ? 'header .top{display:none!important}header{border-bottom:0!important;padding-top:10px!important}.tabs{display:none!important}#alCat,#salir{display:none!important}main{padding-top:12px!important}'
+        : 'header{display:none!important}.tabs{display:none!important}#alCat,#salir{display:none!important}main{padding-top:12px!important}';
       d.head.appendChild(st);
       setTimeout(() => d.querySelectorAll('a').forEach(a => { if (/DEMO · menú/.test(a.textContent)) a.remove(); }), 50);
       $('#fload').style.display = 'none'; f.ready = true; f.cola.splice(0).forEach(fn => { try { fn(el.contentWindow); } catch (e) {} });

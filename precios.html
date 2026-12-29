@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-precios-192.png">
 <style>
 :root{--neg:#0f3d5e;--rojo:#1a6fa8;--rojo2:#1592e6;--tx:#53606b;--line:#e4dbd0;--azul:#1d5fa8;--azul2:#e8f1fb;--ok:#1f9d55;--warn:#b26a00}
-*{box-sizing:border-box}html,body{margin:0;overflow-x:hidden}
+*{box-sizing:border-box}html,body{margin:0;overflow-x:hidden;overflow-x:clip}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--neg);background:linear-gradient(160deg,#f7f9fb,#e6edf3) fixed;min-height:100vh}
 header{background:var(--neg);color:#fff;border-bottom:5px solid var(--rojo);position:sticky;top:0;z-index:10}
 .top{display:flex;align-items:center;gap:10px;padding:10px max(14px,env(safe-area-inset-left));max-width:900px;margin:auto}
@@ -77,14 +77,14 @@ header,#ped .ph{background:linear-gradient(115deg,#0b3150 0%,#0f3d5e 35%,#17577f
 .ph .cst1{flex:none;width:118px;display:flex;flex-direction:column;gap:3px}.cst1 span{font-size:.7em;font-weight:800;color:#9a5b00}
 .cst1 input{width:100%;border:2px solid #f0b44c;background:#fff6e0;color:#7a4300;border-radius:10px;padding:8px 9px;font:inherit;font-weight:800;box-sizing:border-box;text-align:right}
 .esc.conpc .eh,.esc.conpc .er{grid-template-columns:44px 1fr 1fr 82px}
-input.pc{width:100%;box-sizing:border-box;text-align:center;padding-left:2px!important;padding-right:2px!important;font-weight:700;background:#f3faf5!important;border:1px solid #9fd3b2!important;color:#14532d}input.pc.neg{color:#c0392b}
+input.pc{width:100%;box-sizing:border-box;text-align:center;padding-left:2px!important;padding-right:2px!important;font-weight:700;background:#f3faf5!important;border:1px solid #9fd3b2!important;color:#14532d}input.pc.neg{color:#fff!important;background:#c0392b!important;border-color:#c0392b!important}input.pc.baja{color:#a1261b!important;background:#fde8e6!important;border-color:#f1a9a0!important}
 .cpc{display:grid!important;grid-template-columns:1fr 82px;gap:6px;font-size:1em!important;color:inherit!important;font-weight:400!important}
 </style>
 </head>
 <body>
 <header>
  <div class="top"><img src="logo.jpg" alt=""><div><b>Editor de precios</b><small id="who">Distribuidora San Jorge · solo oficina</small></div><button class="salir" id="salir" hidden>Salir</button></div>
- <div class="bar" id="busq" hidden><input id="q" type="search" placeholder="Buscar producto o código…" autocomplete="off"></div>
+ <div class="bar" id="busq" hidden><input id="q" type="search" placeholder="🔎 Buscar: toalla fiesta, plato 6…" autocomplete="off"></div>
 </header>
 <nav id="nav"></nav>
 <main>
@@ -185,8 +185,14 @@ function tarjetaEsp(p) {
 const dos = x => { const n = n2(x); return n === '' || Number.isNaN(n) ? v(x) : n.toFixed(2); };   /* 85 → 85.00 (solo se ve así) */
 const pcDe = (precio, costo) => { const p = n2(precio), c = n2(costo); return p > 0 && c > 0 ? (Math.round((p - c) / c * 1000) / 10) + '%' : ''; };
 const sinPc = x => String(x || '').replace(/%/g, '').trim();
-const pcBox = (k, r) => `<input class="pc" data-pk="${k}" value="${pcDe(r[k], r.costo)}" inputmode="decimal" placeholder="%" aria-label="% utilidad ${k}">`;
-function pintarPc(card, menos) { const r = fila(card.dataset.c); card.querySelectorAll('[data-pk]').forEach(x => { if (x !== menos) { x.value = pcDe(r[x.dataset.pk], r.costo); x.classList.toggle('neg', n2(sinPc(x.value)) < 0); } }); }
+/* aviso: rojo si pierde dinero, rosado si deja menos de 5% (se puede guardar igual) */
+function colorPc(x) { const q = n2(sinPc(x.value)), hay = sinPc(x.value) !== '' && !Number.isNaN(q); x.classList.toggle('neg', hay && q < 0); x.classList.toggle('baja', hay && q >= 0 && q < 5); }
+const NOMPC = { precio_1: 'P1', precio_2: 'P2', precio_3: 'P3', precio_4: 'P4', precio_especial: 'Especial', precio_autorizado: 'Autorizado' };
+function preciosBajos(codigos) { const out = []; codigos.forEach(k => { const r = fila(k), co = n2(r.costo); if (!(co > 0)) return; const p = PRODUCTOS.find(x => x.c.toUpperCase() == k), pi = [], ba = [];
+  Object.keys(NOMPC).forEach(f => { const pr = n2(r[f]); if (pr > 0 && pr < co) pi.push(NOMPC[f]); else if (pr > 0 && (pr - co) / co < .05) ba.push(NOMPC[f]); });
+  if (pi.length || ba.length) out.push((p ? p.n : k) + ': ' + [pi.length ? pi.join(', ') + ' pierde dinero' : '', ba.length ? ba.join(', ') + ' deja menos de 5%' : ''].filter(Boolean).join(' · ')); }); return out; }
+const pcBox = (k, r) => { const t = pcDe(r[k], r.costo), q = n2(sinPc(t)); return `<input class="pc${t === '' ? '' : q < 0 ? ' neg' : q < 5 ? ' baja' : ''}" data-pk="${k}" value="${t}" inputmode="decimal" placeholder="%" aria-label="% utilidad ${k}">`; };
+function pintarPc(card, menos) { const r = fila(card.dataset.c); card.querySelectorAll('[data-pk]').forEach(x => { if (x !== menos) { x.value = pcDe(r[x.dataset.pk], r.costo); colorPc(x); } }); }
 function tarjeta(p) {
   if (lista) return tarjetaEsp(p);
   const c = p.c.toUpperCase(), r = filaDe(c), er = errores(r);
@@ -227,7 +233,12 @@ function tarjeta(p) {
 const quitarAc = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function pintar() {
   const q = quitarAc($('#q').value.trim()), secs = [...new Set(PRODUCTOS.map(p => p.s))];
-  vistos = PRODUCTOS.filter(p => !q || quitarAc(p.n + ' ' + p.c + ' ' + p.s).includes(q));
+  /* busca por palabras: "papel toalla fiesta" encuentra los productos que tienen más de esas palabras */
+  const pal = q.split(/[^a-z0-9]+/).filter(Boolean), tok = t => quitarAc(t || '').split(/[^a-z0-9]+/).filter(Boolean);
+  const hay = (ts, w) => ts.some(t => /^\d+$/.test(w) ? t === w : t.startsWith(w));   /* números exactos: "1" no es "1000" */
+  const pts = p => { const a = tok([p.n, p.c, p.d].join(' ')), b = tok(p.s + ' ' + p.m);   /* marca y sección valen la mitad */ return pal.reduce((n, w) => n + (hay(a, w) ? 1 : hay(b, w) ? .5 : 0), 0); };
+  const mejor = pal.length ? Math.max(0, ...PRODUCTOS.map(pts)) : 0;
+  vistos = PRODUCTOS.filter(p => !pal.length || (mejor > 0 && pts(p) == mejor));
   let h = ''; for (const s of secs) { const it = vistos.filter(p => p.s == s); if (!it.length) continue; h += `<h2 id="s-${secs.indexOf(s)}">${esc(s)}</h2>` + it.map(tarjeta).join(''); }
   $('#lista').innerHTML = h || '<p style="text-align:center;color:#777">No hay productos con esa búsqueda.</p>';
   $('#nav').innerHTML = q ? '' : secs.map((s, i) => `<a href="#s-${i}">${esc(s)}</a>`).join('');
@@ -249,7 +260,7 @@ $('#lista').addEventListener('input', e => { const i = e.target; if (!i.dataset.
   if (sinPc(i.value) === '' || Number.isNaN(q)) return;
   const pr = String(Math.round(co * (1 + q / 100) * 100) / 100); r[i.dataset.pk] = pr;
   const box = card.querySelector(`[data-k="${i.dataset.pk}"]`); if (box) box.value = pr;
-  i.classList.toggle('neg', q < 0); refrescar(card); pintarPc(card, i); });
+  colorPc(i); refrescar(card); pintarPc(card, i); });
 $('#lista').addEventListener('click', e => { if (e.target.dataset.act != 'grupo') return; const c = e.target.closest('.p').dataset.c, r = filaDe(c), g = r.grupo; let n = 0;
   for (const k in edit) if (k != c && edit[k].grupo == g) { ['desde_2', 'desde_3', 'desde_4', 'unidad'].forEach(f => edit[k][f] = r[f]); n++; }
   pintar(); toast(`Escalas copiadas a ${n} productos del grupo ${g}`); });
@@ -259,7 +270,10 @@ function barra() { const c = cambios(), malos = c.filter(k => errores(fila(k)).l
   $('#ss').textContent = malos.length ? malos.length + ' con errores (en rojo)' : 'Los cambios no se guardan hasta tocar Guardar'; $('#go').disabled = malos.length > 0; $('#go').style.opacity = malos.length ? .5 : 1; }
 $('#undo').onclick = () => confirmar('¿Deshacer todos los cambios sin guardar?', () => { if (lista) eedit[lista] = JSON.parse(JSON.stringify(eorig[lista])); else edit = JSON.parse(JSON.stringify(orig)); pintar(); });
 $('#go').onclick = async () => {
-  const c = cambios(); if (!c.length) return; const filas = c.map(k => Object.assign({ codigo: k }, fila(k)));
+  const c = cambios(); if (!c.length) return;
+  if (!lista && !window._okBajo) { const w = preciosBajos(c); if (w.length) return confirmar('⚠ Revise estos precios. ' + w.slice(0, 5).join('. ') + (w.length > 5 ? '. Y ' + (w.length - 5) + ' productos más' : '') + '. ¿Guardar de todos modos?', () => { window._okBajo = 1; $('#go').click(); }); }
+  window._okBajo = 0;
+  const filas = c.map(k => Object.assign({ codigo: k }, fila(k)));
   if (lista) { $('#go').disabled = true; $('#go').textContent = 'Guardando…';
     try { await apiPost({ a: 'precios_especiales', k: ses.k, token: lista, filas }); c.forEach(k => eorig[lista][k] = JSON.parse(JSON.stringify(eedit[lista][k]))); ESPD.precios[lista] = Object.fromEntries(Object.entries(eedit[lista]).filter(([, r]) => r.precio_1 !== '')); pintar(); toast('Lista ' + (listaDe(lista) || {}).nombre + ' guardada ✓ La ven ' + clientesDe(lista).length + ' clientes'); }
     catch (e) { toast('No se guardó: ' + e.message); }
