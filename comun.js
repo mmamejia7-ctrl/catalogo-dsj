@@ -87,7 +87,7 @@ function imprimir(html, formato) {
     const m = a.cloneNode(true); m.id = ''; m.style.cssText = 'position:absolute;left:-9999px;top:0;display:block';
     document.body.appendChild(m); const mm = Math.ceil(m.getBoundingClientRect().height / 3.78) + 18; m.remove();
     st.textContent = '@page{size:80mm ' + Math.max(60, mm) + 'mm;margin:3mm 4mm}';
-  } else st.textContent = '@page{size:letter;margin:12mm}';
+  } else st.textContent = '@page{size:letter;margin:' + (/doc ent/.test(html) ? '7mm 9mm' : '12mm') + '}';   /* nota de entrega: aprovecha la hoja */
   setTimeout(() => window.print(), 150);
 }
 function fechaTxt(p) { return (p.dia || hoyISO()).split('-').reverse().join('/') + (p.hora ? ' ' + p.hora : ''); }
