@@ -63,4 +63,5 @@
 .carta .doc.ent .dz tr.tp td{background:#1d3d7a;color:#fff;border-top:0}
 .carta .doc.ent .pol{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:14px;font-size:11px;border-top:1px solid #1d3d7a;padding-top:6px}
 .carta .doc.ent .pol .rj{color:#c0262d;font-size:13px}.carta .doc.ent .pol .rj2{color:#c0262d;font-size:10px}
+.carta .doc.ent sup.ge{font-size:9px;font-weight:800;margin-left:3px;color:#1d3d7a}.carta .doc.ent .gel{font-size:10px;color:#555;margin-top:2px}
 .carta .doc.ent .usr{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;border-top:1px solid #999;padding-top:4px}

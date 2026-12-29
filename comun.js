@@ -105,10 +105,11 @@ function enLetras(n) {
 }
 function pedidoHTML(p, formato, op) {
   op = op || {};
+  const esEx = c => !!(op.exento && op.exento.has(String(c).toUpperCase()));   /* producto exento de ISV (se marca en Precios) */
   const t = formato == 'ticket';
   const filas = p.items.map(it => t
     ? `<div class="tl"><b>${esc(it.q)} ${esc(plural(it.u || uVenta(it.c, p.tipo), it.q))} · ${esc(it.n)}</b><div class="tr"><span>${esc(it.c)}${it.nivel ? ' · ' + esc(it.nivel) : ''} · ${it.precio ? fmt(it.precio) + ((it.u || uVenta(it.c, p.tipo)) ? '/' + esc(it.u || uVenta(it.c, p.tipo)) : '') : '—'}</span><span>${it.sub ? fmt(it.sub) : '—'}</span></div></div>`
-    : `<tr><td class="r">${esc(it.q)}<br><small>${esc(plural(it.u || uVenta(it.c, p.tipo), it.q))}</small></td><td><div class="pr">${(window.PRODUCTOS || []).find(p => p.c == it.c) ? `<img src="${window.PRODUCTOS.find(p => p.c == it.c).i}_s.jpg" alt="">` : ''}<span>${esc(it.n)}<br><small>${esc(it.c)}</small></span></div></td><td class="c">${esc(it.nivel)}</td><td class="r">${it.precio ? fmt(it.precio) : '—'}</td><td class="r">${it.sub ? fmt(it.sub) : '—'}</td></tr>`).join('');
+    : `<tr><td class="r">${esc(it.q)}<br><small>${esc(plural(it.u || uVenta(it.c, p.tipo), it.q))}</small></td><td><div class="pr">${(window.PRODUCTOS || []).find(p => p.c == it.c) ? `<img src="${window.PRODUCTOS.find(p => p.c == it.c).i}_s.jpg" alt="">` : ''}<span>${esc(it.n)}<br><small>${esc(it.c)}</small></span></div></td><td class="c">${esc(it.nivel)}</td><td class="r">${it.precio ? fmt(it.precio) : '—'}</td><td class="r">${it.sub ? fmt(it.sub) : '—'}${op.isv ? `<sup class="ge">${esEx(it.c) ? 'E' : 'G'}</sup>` : ''}</td></tr>`).join('');
   const unid = p.items.reduce((s, i) => s + i.q, 0);
   const fz = p.fardos || fardosDe(p.items);
   const fzH = fz.length ? `<div class="fz">${fz.map(x => `<div><span>Total ${esc(x.u || 'fardos')} ${esc(grupoNom(x.g))}</span><b>${(Math.round(x.n * 10) / 10)}</b></div>`).join('')}</div>` : '';
@@ -121,12 +122,14 @@ function pedidoHTML(p, formato, op) {
    <div class="pm"><div class="pmt">DATOS DEL CLIENTE</div><div><b>Cliente:</b> ${esc(p.cliente || '—')}</div>${p.negocio ? `<div><b>Negocio:</b> ${esc(p.negocio)}</div>` : ''}${p.telefono ? `<div><b>Tel:</b> ${esc(p.telefono)}</div>` : ''}<div><b>Fecha del pedido:</b> ${fechaTxt(p)}</div><div><b>Vendedor:</b> ${esc(/^(marcos|oficina)/i.test(String(p.vendedor || '').trim()) ? 'Marcos Mejía' : (p.vendedor || '—'))}</div></div>`;
   }
   if (op.entrega) {   /* desglose: los precios ya traen el 15% de ISV incluido */
-    const sub = Math.round(p.total / 1.15 * 100) / 100, isv = Math.round((p.total - sub) * 100) / 100, cajas = fz.reduce((a, x) => a + x.n, 0);
+    const r2 = x => Math.round(x * 100) / 100, exS = r2(p.items.reduce((a, i) => a + (esEx(i.c) ? (+i.sub || 0) : 0), 0)), grS = r2(p.total - exS);
+    const grav = r2(grS / 1.15), isv = r2(grS - grav), sub = r2(exS + grav), cajas = fz.reduce((a, x) => a + x.n, 0);
     const pieE = `<div class="pf ent"><div class="pe"><div class="pc"><b>Cantidad de ítems:</b> ${p.items.length}${cajas ? ` &nbsp; <b>Fardos/cajas:</b> ${Math.round(cajas * 10) / 10}` : ''}</div>
       ${p.nota ? `<div class="nt"><b>Comentario:</b> ${esc(p.nota)}</div>` : ''}
+      ${op.isv ? '<div class="gel">G = gravado 15% · E = exento</div>' : ''}
       <div class="vl"><b>Valores en letras:</b><br>${enLetras(p.total)}</div>
       <div class="frm">${firmaOK(p.firma) ? `<div><img src="${p.firma}" alt="Firma"><span>Recibí conforme</span></div>` : '<div><i></i><span>Recibí conforme</span></div>'}<div><i></i><span>Fecha de recibido por cliente</span></div></div></div>
-      <table class="dz">${op.isv ? `<tr><td>Sub total</td><td>L.</td><td>${fmt(sub).replace('L ', '')}</td></tr><tr><td>Importe gravado 15%</td><td>L.</td><td>${fmt(sub).replace('L ', '')}</td></tr><tr><td>15% ISV</td><td>L.</td><td>${fmt(isv).replace('L ', '')}</td></tr>` : `<tr><td>Sub total</td><td>L.</td><td>${fmt(p.total).replace('L ', '')}</td></tr>`}<tr class="tp"><td>TOTAL A PAGAR</td><td>L.</td><td>${fmt(p.total).replace('L ', '')}</td></tr></table></div>
+      <table class="dz">${op.isv ? `<tr><td>Sub total</td><td>L.</td><td>${fmt(sub).replace('L ', '')}</td></tr><tr><td>Importe exento</td><td>L.</td><td>${fmt(exS).replace('L ', '')}</td></tr><tr><td>Importe gravado 15%</td><td>L.</td><td>${fmt(grav).replace('L ', '')}</td></tr><tr><td>15% ISV</td><td>L.</td><td>${fmt(isv).replace('L ', '')}</td></tr>` : `<tr><td>Sub total</td><td>L.</td><td>${fmt(p.total).replace('L ', '')}</td></tr>`}<tr class="tp"><td>TOTAL A PAGAR</td><td>L.</td><td>${fmt(p.total).replace('L ', '')}</td></tr></table></div>
       <div class="pol"><b class="rj">NO SE ACEPTAN DEVOLUCIONES</b><span>SE CARGARÁN L 500.00 POR CADA CHEQUE DEVUELTO</span><span class="rj2">SI PAGA CON CHEQUE POSFECHADO, MÁXIMO 10 DÍAS</span></div>
       <div class="usr"><span>Usuario: ${esc(/^(marcos|oficina)/i.test(String(p.vendedor || '').trim()) ? 'Marcos Mejía' : (p.vendedor || '—'))}</span><span>Impreso: ${new Date().toLocaleString('es-HN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span><span>Página: 1</span></div>`;
     return `<div class="doc ent">${cab}<table><thead><tr><th class="r">Cant.</th><th>Producto</th><th class="c">Nivel</th><th class="r">Precio</th><th class="r">Subtotal</th></tr></thead><tbody>${filas}</tbody></table>${pieE}</div>`;
